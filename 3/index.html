@@ -164,9 +164,32 @@ dialog h3{font-size:23px;margin-top:10px}
 .beast canvas{width:64px;height:64px;grid-row:1/span 2;border-radius:50%}
 .beast b{font-weight:800;align-self:end}
 .beast span{font-size:14.5px;align-self:start}
-.beast.unknown{opacity:.6}
+.beast.unknown{opacity:.6}.beast.unknown canvas{filter:brightness(.5)}
 dialog li{margin:5px 0}
 
+/* one look for every window, the one of the home screen: night, dark wood, thin gold edges */
+dialog,#crew,#over,.hud,#toasts,.pill{color-scheme:dark;--sand:#171420;--sand2:rgba(52,40,30,.72);--ink:#f3ead4;--mute:#cdb88f;--on:#f3ead4;--acc:#a5321f;--line:#6f5024;--deep:#12111c;color:var(--ink)}
+dialog,#crew,#over{background:radial-gradient(90% 60% at 85% 0,rgba(122,61,76,.38),transparent 70%),linear-gradient(#151a2e,#1b1522 60%,#17120f);border:1.5px solid #8a6330;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.6),inset 0 0 0 3px rgba(8,10,20,.55)}
+dialog{padding:20px 24px;scrollbar-color:#8a6330 transparent}
+dialog::backdrop{background:rgba(6,8,16,.66)}
+dialog h2,#over h2{color:#f3ead4}dialog h3,#crew h3{color:#f0c56a}
+dialog button,#crew button,#over button,.hud button{background:rgba(36,28,20,.82);border:1.5px solid #8a6330;border-radius:8px;color:#f3ead4}
+dialog button:not(:disabled):hover,#crew button:not(:disabled):hover,#over button:not(:disabled):hover,.hud button:not(:disabled):hover{background:#8f2a1c;border-color:#e3a92f}
+dialog button.primary,#over button.primary,.hud button.primary{background:#8f2a1c;border-color:#e3a92f}
+dialog button.primary:not(:disabled):hover,#over button.primary:not(:disabled):hover,.hud button.primary:not(:disabled):hover{background:#b0381f}
+dialog button.quiet,#crew button.quiet,#cList .who{background:none;border-color:transparent}
+.modes span{color:#cdb88f}.modes button:hover span,.modes button.primary span{color:#f3ead4}
+.dhead{border-bottom:1.5px solid #6f5024;padding-bottom:10px;margin-bottom:12px}
+.node,.beast,.elites .elite{background:rgba(36,28,20,.72);border:1.5px solid #6f5024;border-radius:8px}
+.elites .won{border-color:#e3a92f}
+.prestige{background:rgba(143,42,28,.24);border:1.5px solid #8a6330;border-radius:8px}
+.opts select,.opts input[type=text],#rIpt{background-color:#241c18;border-color:#8a6330}.opts option{background:#241c18;color:#f3ead4}
+.opts input,.tog input{accent-color:#d9543a}
+.hud{background:linear-gradient(#151a2e,#17131e);border-bottom:2px solid #8a6330}
+.pill,#toasts div{background:rgba(23,18,28,.94);border:1.5px solid #8a6330;border-radius:8px}
+
+.snd{position:absolute;right:16px;top:10px;width:42px;height:42px;padding:8px;min-height:0;background:rgba(23,18,28,.9);border:1.5px solid #8a6330;border-radius:8px;color:#f3ead4;z-index:3}.snd:hover{background:#8f2a1c;border-color:#e3a92f}.snd svg{display:block;width:100%;height:100%}
+.snd .off,.snd[aria-pressed=true] .on{display:none}.snd[aria-pressed=true] .off{display:inline}.snd[aria-pressed=true]{color:#cdb88f}#iNote:empty{display:none}
 @media (max-width:1400px){.hud h1{display:none}}
 @media (max-width:1180px){
   #cards{width:372px}
@@ -212,6 +235,7 @@ dialog li{margin:5px 0}
 </svg>
 
 <section id="menu" aria-label="Menu principal" hidden>
+  <button id="mSnd" class="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <div class="mbox" id="mMain">
     <h1>Spiral TD</h1>
     <nav>
@@ -220,6 +244,7 @@ dialog li{margin:5px 0}
       <button id="mDrop" hidden><b>Abandonner la partie</b></button>
       <button id="mTeam" hidden><b>Jouer avec des amis</b><span></span></button>
       <button id="mTree"><b>Améliorations</b><span></span></button>
+      <button id="mBook"><b>Bestiaire</b></button>
       <button id="mOpt"><b>Options</b></button>
       <button id="mQuit"><b>Quitter</b></button>
     </nav>
@@ -260,6 +285,7 @@ dialog li{margin:5px 0}
         <div class="row"><button id="bAgain" class="primary">Rejouer</button><button id="bMenu3">Menu</button></div>
       </div>
       <p id="sync" class="pill" hidden>Synchronisation avec l'alliance…</p>
+      <button id="bSnd" class="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <p id="fps" hidden></p>
       <div id="toasts" aria-live="polite"></div>
     </div>
@@ -329,12 +355,6 @@ dialog li{margin:5px 0}
     <button id="nAuto"><b>Auto</b><span>Les vagues s'enchaînent toutes seules, sans pause.</span></button>
     <button id="nHand"><b>Manuel</b><span>Tu lances chaque vague quand tu es prêt.</span></button>
   </div>
-</dialog>
-
-<dialog id="dDrop" class="small">
-  <div class="dhead"><h2>Abandonner la partie ?</h2></div>
-  <p id="aText"></p>
-  <div class="row"><button id="aYes" class="primary">Abandonner</button><button data-close>Garder ma partie</button></div>
 </dialog>
 
 <dialog id="dOpt">
@@ -6931,7 +6951,7 @@ function minimap(S, top, dt) {
     mctx.globalAlpha = 1 - p.t / 1.2; mctx.strokeStyle = p.col; mctx.lineWidth = 2.2 / s; ring(mctx, p.x, p.y, (3 + p.t * 12) / s);
   }
   mctx.globalAlpha = 1; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.6 / s;
-  mctx.strokeRect(Math.max(X0, vx0), Math.max(X0, vy0), Math.min(X1, vx1) - Math.max(X0, vx0), Math.min(X1, vy1) - Math.max(X0, vy0));
+  { const e = mctx.lineWidth, x0 = Math.max(X0 + e, vx0), y0 = Math.max(X0 + e, vy0); mctx.strokeRect(x0, y0, Math.min(X1 - e, vx1) - x0, Math.min(X1 - e, vy1) - y0); }
 }
 
 return { cam, resize, theme, draw, addFx, ping, toWorld, toScreen, miniToWorld, plotAt, goTo, focus: (x, y) => goTo(x, y, Math.max(cam.z, 0.8)), island, home, overview, whole, panBy, zoomAt,
@@ -7273,7 +7293,7 @@ function minimap(S, dt) {
   mctx.fillStyle = '#c2261a'; for (const e of S.enemies) dot(e.x, e.y, (C.FOES[e.t].boss ? 3 : 1.3) / s);
   S.seats.forEach((p, k) => { if (p) { mctx.fillStyle = '#fff'; dot(p.wx, p.wy, 2.6 / s); mctx.fillStyle = SEATC[k]; dot(p.wx, p.wy, 1.7 / s); } });
   for (let i = pings.length - 1; i >= 0; i--) { const p = pings[i]; p.t += dt; if (p.t >= 1.2) { pings.splice(i, 1); continue; } mctx.globalAlpha = 1 - p.t / 1.2; mctx.strokeStyle = p.col; mctx.lineWidth = 2.2 / s; ring(mctx, p.x, p.y, (3 + p.t * 12) / s); }
-  mctx.globalAlpha = 1; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5 / s; { const w = cw / cam.z, h = ch / (cam.z * SIN); mctx.strokeRect(cam.x - w / 2, cam.y - h / 2, w, h); }      // what the screen shows, squared off
+  mctx.globalAlpha = 1; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5 / s; { const w = cw / cam.z, h = ch / (cam.z * SIN), e = 1.5 / s, x0 = Math.max(X0 + e, cam.x - w / 2), y0 = Math.max(X0 + e, cam.y - h / 2); mctx.strokeRect(x0, y0, Math.min(X1 - e, cam.x + w / 2) - x0, Math.min(X1 - e, cam.y + h / 2) - y0); }      // what the screen shows, squared off, and never past the edge: a view wider than the map keeps its four sides
 }
 
 // ---------- portraits: one model alone, drawn into a small canvas of the page
@@ -7347,7 +7367,7 @@ const box = k => ({ get(key) { try { return window[k].getItem(key); } catch (e) 
 const local = box('localStorage'), sess = box('sessionStorage');
 const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- options, kept on this device
-const small = Math.min(screen.width, screen.height) < 600, OPT0 = { quality: small ? 'low' : 'high', res: 100, cap: 0, fps: false, text: 100, theme: 'auto', shake: true, master: 80, sfx: 80, music: 40, mute: true, auto: true, edge: true, pan: 100, wheel: 100 };
+const small = Math.min(screen.width, screen.height) < 600, OPT0 = { quality: small ? 'low' : 'high', res: 100, cap: 0, fps: false, text: 100, theme: 'auto', shake: true, master: 80, sfx: 80, music: 40, mute: true, sound: true, auto: true, edge: true, pan: 100, wheel: 100 };
 const opt = Object.assign({}, OPT0); try { const o = JSON.parse(local.get('colimacon.opt.v1') || '{}'); for (const k in OPT0) if (typeof o[k] === typeof OPT0[k]) opt[k] = o[k]; if (!['low', 'mid', 'high'].includes(opt.quality)) opt.quality = OPT0.quality; opt.res = Math.max(50, Math.min(200, opt.res)) || 100; } catch (e) {}
 const cache = {};
 const T = (id, s) => { if (cache[id] !== s) { cache[id] = s; $(id).textContent = s; } };
@@ -7441,7 +7461,7 @@ async function flushCloud() {
   if (cloud.ok && cloud.dirty) { clearTimeout(cloud.timer); cloud.timer = setTimeout(flushCloud, 5000); }
 }
 function paintSave() {
-  T('tSave', cloud.ok ? 'Ta progression est enregistrée sur ton compte.' : localOK ? 'Ta progression est enregistrée dans ce navigateur.' : "Ce navigateur refuse d'enregistrer : la progression sera perdue en fermant la page.");
+  T('tSave', cloud.ok ? 'Ta progression est enregistrée sur ton compte.' : localOK ? (DESK ? '' : 'Ta progression est enregistrée dans ce navigateur.') : DESK ? "L'ordinateur refuse d'enregistrer : la progression sera perdue en fermant le jeu." : "Ce navigateur refuse d'enregistrer : la progression sera perdue en fermant la page.");
 }
 
 // ---------- the game in front of me
@@ -7823,7 +7843,7 @@ function hud() {
   const early = S.phase === 'wave' && S.si >= S.spawn.length;
   let w, st;
   if (S.phase === 'port') { w = 'Vague 1'; st = 'Préparation'; }
-  else if (S.phase === 'prep') { w = 'Vague ' + (S.wave + 1); st = ((S.wave + 1) % 10 === 0 ? 'Boss : ' : '') + C.waveName(S.wave + 1) + (S.timer > 0 ? ' · dans ' + Math.ceil(S.timer / C.TPS / S.speed) + ' s' : ' · à lancer'); }
+  else if (S.phase === 'prep') { w = 'Vague ' + (S.wave + 1); st = ((S.wave + 1) % 10 === 0 ? 'Boss : ' : '') + C.waveName(S.wave + 1) + (S.timer > 0 ? ' · dans ' + Math.ceil(S.timer / C.TPS / S.speed) + ' s' : ''); }
   else if (S.phase === 'wave') { w = 'Vague ' + S.wave; st = C.waveName(S.wave) + ' · ' + (S.enemies.length + Math.max(0, S.spawn.length - S.si) * S.za.reduce((a, b) => a + b, 0)) + ' en vue' + (S.wave % 10 === 9 ? ' · boss à la suivante' : ''); }
   else { w = 'Vague ' + S.wave; st = 'La citadelle est tombée'; }
   T('hWave', w); T('hStatus', st);
@@ -7880,8 +7900,8 @@ function hud() {
   } else {
     const todo = si < 0 ? 0 : S.towers.filter(q => q.s === si && q.b > 0).length;
     picture('other', 'builder', SEATC[Math.max(0, si)]);
-    T('iTitle', 'Bâtisseur'); T('iStats', !on ? 'La partie est finie.' : seat && seat.wd === 2 ? 'Il bâtit' + (todo > 1 ? ', encore ' + (todo - 1) + (todo > 2 ? ' chantiers' : ' chantier') + ' ensuite.' : '.') : todo ? todo + (todo > 1 ? ' chantiers l\'attendent.' : ' chantier l\'attend.') : 'Il attend tes ordres.');
-    T('iNote', ui.touch ? 'Choisis une tour à bâtir, ou touche la carte pour le déplacer.' : 'Choisis une tour à bâtir (touches 1 à 9). Clic droit pour le déplacer. Tab : les scores.');
+    T('iTitle', 'Bâtisseur'); T('iStats', !on ? 'La partie est finie.' : seat && seat.wd === 2 ? 'Tu bâtis' + (todo > 1 ? ', encore ' + (todo - 1) + (todo > 2 ? ' chantiers' : ' chantier') + ' ensuite.' : '.') : todo ? todo + (todo > 1 ? ' chantiers t\'attendent.' : ' chantier t\'attend.') : 'Encore ? Du travail !');
+    T('iNote', '');
   }
   if (!$('crew').hidden) for (let i = 0; i < C.MAXP; i++) {
     const s = S.seats[i], r = crewRows[i];
@@ -8053,7 +8073,9 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 // ---------- size, theme, clock
 // ---------- sound: starts with the first click, as browsers ask
 let snd = null, ac = null;
-function wake() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); snd = window.CMS(ac); snd.set(opt); } catch (e) { ac = snd = null; return; } } if (ac.state === 'suspended' && !(document.hidden && opt.mute)) ac.resume().catch(() => {}); }
+const loud = () => opt.sound ? opt : { ...opt, master: 0 };
+for (const b of [$('bSnd'), $('mSnd')]) b.onclick = () => { setOpt('sound', !opt.sound); b.blur(); };
+function wake() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); snd = window.CMS(ac); snd.set(loud()); } catch (e) { ac = snd = null; return; } } if (ac.state === 'suspended' && !(document.hidden && opt.mute)) ac.resume().catch(() => {}); }
 addEventListener('pointerdown', wake); addEventListener('keydown', wake);
 document.addEventListener('click', e => { if (snd && e.target.closest && e.target.closest('button')) snd.play('click', 1); });
 const HITS = { garde: 'arrow', sylve: 'arrow', baliste: 'hit', bombarde: 'boom', orgue: 'boom', archimage: 'boom', givre: 'ice', forge: 'hit', foudre: 'zap', arbre: 'zap', titan: 'slam' };
@@ -8100,10 +8122,12 @@ function begin(auto) {
   if (live()) { act({ o: 'Q' }); trackRun(); } newRun(); closeMenu(true);
 }
 // gives the run up for good: what it earned is kept, Continuer goes away
-$('mDrop').onclick = () => { T('aText', 'Tu es à la vague ' + Math.max(1, S.wave) + '. La partie s’arrête pour de bon' + (others().length ? ', pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.'); $('dDrop').showModal(); };
-$('aYes').onclick = () => { $('dDrop').close(); if (going() && net.role === 'host') { const w = Math.max(1, S.wave); act({ o: 'Q' }); trackRun(); saveRun(); dropped = 'Partie abandonnée à la vague ' + w + '.'; } paintMenu(); $('mNew').focus(); };
+$('mDrop').onclick = async () => {
+  if (!await ask('Abandonner la partie ?', 'Tu es à la vague ' + Math.max(1, S.wave) + '. La partie s’arrête pour de bon' + (others().length ? ', pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.', 'Abandonner')) return;
+  if (going() && net.role === 'host') { const w = Math.max(1, S.wave); act({ o: 'Q' }); trackRun(); saveRun(); dropped = 'Partie abandonnée à la vague ' + w + '.'; } paintMenu(); $('mNew').focus();
+};
 $('nAuto').onclick = () => begin(true); $('nHand').onclick = () => begin(false);
-$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = newGame; $('mTree').onclick = openTree; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); };
+$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = newGame; $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); };
 $('mQuit').onclick = () => { saveRun(); if (net.role === 'host' && !others().length) S.paused = true; try { window.close(); } catch (e) {} T('mByeT', (going() ? 'Ta partie est enregistrée. ' : '') + 'Tu peux fermer la page.'); $('mMain').hidden = true; $('mBye').hidden = false; $('mBack').focus(); if (ac) ac.suspend(); };
 $('mBack').onclick = () => { $('mBye').hidden = true; $('mMain').hidden = false; wake(); paintMenu(); };
 $('dTree').addEventListener('close', () => { if (inMenu) paintMenu(); });
@@ -8162,7 +8186,7 @@ function paintOpt() { for (const k in opt) { const c = ctl[k]; if (!c) continue;
 function setOpt(k, v) { opt[k] = v; local.set('colimacon.opt.v1', JSON.stringify(opt)); useOpt(); }
 const theme0 = document.documentElement.dataset.theme;
 function useOpt() {
-  if (V.quality) V.quality(); resize(); if (snd) snd.set(opt); document.documentElement.style.setProperty('--text', opt.text / 100); show('fps', opt.fps);
+  if (V.quality) V.quality(); resize(); if (snd) snd.set(loud()); document.documentElement.style.setProperty('--text', opt.text / 100); show('fps', opt.fps); for (const b of [$('bSnd'), $('mSnd')]) { b.setAttribute('aria-pressed', String(!opt.sound)); b.title = opt.sound ? 'Couper le son' : 'Remettre le son'; b.setAttribute('aria-label', b.title); }
   const r = document.documentElement; if (opt.theme !== 'auto') r.dataset.theme = opt.theme; else if (r.dataset.forced) { if (theme0) r.dataset.theme = theme0; else delete r.dataset.theme; } if (opt.theme !== 'auto') r.dataset.forced = '1'; else delete r.dataset.forced; theme();
 }
 function saveRun() { if (net.role !== 'host') return; local.set('colimacon.run', going() ? JSON.stringify({ t: Date.now(), pid: me.pid, s: C.encode(S, true) }) : ''); }
