@@ -1,0 +1,9 @@
+{
+ "build": 1,
+ "shell": 1,
+ "files": {
+  "index.html": "ce0a21762d80de45fbc385e477d6b1dbf36d319e282189bc0295f4b65ac0452c",
+  "room.js": "71e86d020af0025acf70ac2e5b0d1703441c191a00a7896bed389b4d2416f627",
+  "peerjs.min.js": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168"
+ }
+}
