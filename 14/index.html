@@ -8877,7 +8877,7 @@ function paintCamp() {
 function noLevel() { camp.at = 0; $('cpCard').hidden = true; paintCamp(); }      // nothing is picked until the player picks it
 function pickLevel(n) {
   camp.at = n; paintCamp(); const L = C.LEVELS[n - 1], done = meta.camp[camp.hard ? 1 : 0], shut = n > done + 1, card = $('cpCard'), row = $('cpFoes'), s = window.CMC.SPOTS[n - 1];
-  T('cpLand', C.REGIONS[L.r].name); T('cpName', L.n + '. ' + (shut ? 'Plus loin sur la route' : L.name)); T('cpText', shut ? 'Réussis d’abord le niveau ' + (done + 1) + '.' : L.text); row.textContent = '';
+  T('cpLand', C.REGIONS[L.r].name); T('cpName', L.n + '. ' + (shut ? 'Plus loin sur la route' : L.name)); T('cpText', shut ? 'Réussis d’abord le niveau ' + (n - 1) + '.' : L.text); row.textContent = '';
   if (!shut) for (const id of L.foes.concat(L.boss || [])) { const t = C.FID[id], f = el('div', 'who' + (id === L.boss ? ' boss' : '')), c = document.createElement('canvas'); c.width = c.height = 112; paintFoe(c, t, pose(t)); f.append(c, el('span', '', id === L.boss ? 'Boss' : cap1(C.FOES[t].many))); f.title = cap1(C.FOES[t].one); row.append(f); }
   T('cpInfo', shut ? '' : L.waves + ' vagues' + (n <= done ? ' · déjà réussi' : ' · ' + L.prize + ' runes à la première victoire')); show('cpAutoL', !shut); show('cpPlay', !shut); $('cpAuto').checked = opt.auto; card.hidden = false;
   // beside its button, on the side where there is room
