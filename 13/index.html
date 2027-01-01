@@ -178,7 +178,7 @@ dialog button:not(:disabled):hover,#crew button:not(:disabled):hover,#over butto
 dialog button.primary,#over button.primary,.hud button.primary{background:#8f2a1c;border-color:#e3a92f}
 dialog button.primary:not(:disabled):hover,#over button.primary:not(:disabled):hover,.hud button.primary:not(:disabled):hover{background:#b0381f}
 /* the campaign: the picture fills the screen, everything else is laid over it */
-#dCamp{zoom:1;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#0a0b14;overflow:auto}
+#dCamp{zoom:1;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#0a0b14;overflow:auto;outline:none}
 #cpMap{position:relative;width:100%;height:100%;min-width:900px;min-height:540px}#cpPic{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cpTop,#cpCard,#cpLore,#cpClose{zoom:var(--text,1)}
 #cpTop{position:fixed;left:24px;top:18px;max-width:38vw;text-shadow:0 2px 8px #000}#cpTop h2{margin:0 0 8px;font-size:44px;line-height:1}#cpTop p{margin:8px 0 0;color:#f3ead4}#cpTop .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -403,7 +403,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   </form>
 </dialog>
 
-<dialog id="dCamp" aria-labelledby="cpHead">
+<dialog id="dCamp" tabindex="-1" aria-labelledby="cpHead">
   <div id="cpMap">
     <canvas id="cpPic" aria-hidden="true"></canvas>
     <div id="cpDots"></div>
@@ -8871,9 +8871,10 @@ function paintCamp() {
   const done = meta.camp[camp.hard ? 1 : 0], box = $('cpDots'); campPic();
   $('cpN').classList.toggle('primary', !camp.hard); $('cpH').classList.toggle('primary', camp.hard); $('cpN').setAttribute('aria-pressed', String(!camp.hard)); $('cpH').setAttribute('aria-pressed', String(camp.hard));
   T('cpNote', camp.hard ? 'Une seule vie. Le moindre monstre qui passe fait perdre.' : done + (done > 1 ? ' niveaux réussis sur ' : ' niveau réussi sur ') + C.LEVELS.length + '.');
-  if (!box.children.length) C.LEVELS.forEach((L, i) => { const b = el('button', 'dot', String(L.n)), s = window.CMC.SPOTS[i]; b.style.left = s[0] + '%'; b.style.top = s[1] + '%'; if (L.boss) b.classList.add('boss'); b.onclick = () => pickLevel(L.n); box.append(b); });
+  if (!box.children.length) C.LEVELS.forEach((L, i) => { const b = el('button', 'dot', String(L.n)), s = window.CMC.SPOTS[i]; b.style.left = s[0] + '%'; b.style.top = s[1] + '%'; if (L.boss) b.classList.add('boss'); b.onclick = () => { if (camp.at === L.n) noLevel(); else pickLevel(L.n); }; box.append(b); });
   C.LEVELS.forEach((L, i) => { const b = box.children[i], st = L.n <= done ? 'done' : L.n === done + 1 ? 'open' : 'shut'; for (const k of ['done', 'open', 'shut']) b.classList.toggle(k, k === st); b.classList.toggle('sel', camp.at === L.n); b.setAttribute('aria-label', 'Niveau ' + L.n + ', ' + (st === 'shut' ? 'pas encore ouvert' : L.name + (st === 'done' ? ', réussi' : ''))); });
 }
+function noLevel() { camp.at = 0; $('cpCard').hidden = true; paintCamp(); }      // nothing is picked until the player picks it
 function pickLevel(n) {
   camp.at = n; paintCamp(); const L = C.LEVELS[n - 1], done = meta.camp[camp.hard ? 1 : 0], shut = n > done + 1, card = $('cpCard'), row = $('cpFoes'), s = window.CMC.SPOTS[n - 1];
   T('cpLand', C.REGIONS[L.r].name); T('cpName', L.n + '. ' + (shut ? 'Plus loin sur la route' : L.name)); T('cpText', shut ? 'Réussis d’abord le niveau ' + (done + 1) + '.' : L.text); row.textContent = '';
@@ -8883,8 +8884,9 @@ function pickLevel(n) {
   const W0 = $('cpMap').clientWidth, H0 = $('cpMap').clientHeight, w = card.offsetWidth, h = card.offsetHeight, x = s[0] / 100 * W0, y = s[1] / 100 * H0, left = x < W0 / 2 ? x + 40 : x - 40 - w;
   card.style.left = Math.max(10, Math.min(W0 - w - 10, left)) + 'px'; card.style.top = Math.max(70, Math.min(H0 - h - 12, y - h / 2)) + 'px';
 }
-function openCamp() { if (!$('dCamp').open) $('dCamp').showModal(); camp.hard = !!(S.camp && S.hard); pickLevel(Math.min(C.LEVELS.length, meta.camp[camp.hard ? 1 : 0] + 1)); const b = $('cpDots').children[camp.at - 1]; b.scrollIntoView({ block: 'nearest', inline: 'center' }); b.focus(); }
-const campMode = h => { camp.hard = h; pickLevel(Math.min(C.LEVELS.length, meta.camp[h ? 1 : 0] + 1)); };
+function openCamp() { if (!$('dCamp').open) $('dCamp').showModal(); camp.hard = !!(S.camp && S.hard); noLevel(); $('cpDots').children[Math.min(C.LEVELS.length - 1, meta.camp[camp.hard ? 1 : 0])].scrollIntoView({ block: 'nearest', inline: 'center' }); $('dCamp').focus(); }
+const campMode = h => { camp.hard = h; if (camp.at) pickLevel(camp.at); else noLevel(); };
+$('cpMap').onclick = e => { if (camp.at && !e.target.closest('#cpCard,.dot')) noLevel(); };
 $('mCamp').onclick = openCamp; $('cpN').onclick = () => campMode(false); $('cpH').onclick = () => campMode(true); $('bCamp').onclick = () => { openMenu(); openCamp(); };
 $('cpAuto').onchange = () => setOpt('auto', $('cpAuto').checked);
 $('cpPlay').onclick = async () => {
