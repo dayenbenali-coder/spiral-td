@@ -1224,11 +1224,17 @@ const LEVELS = [
 
 // ---------- how hard: a level walks through the endless game's own curve, faster and further as the campaign goes on.
 // v(w): the endless wave that wave w of this level is worth. Its gold follows, so that what one can build keeps pace with what comes.
+// GRIT: how much tougher the raiders of each level are than their wave alone would make them, and GIANT, the same for its boss. No formula: each map was
+// tuned with tests/campaign.js, a hundred automatic players from beginner to careful, so that about all win level 5 at once, half of them level 29, and few the last one.
+const GRIT = [1, 1, 1, 1, 1.6, 2.1, 2.3, 2.9, 2.4, 3.6, 4.5, 2.3, 6.6, 5, 6.5, 5, 5, 6.7, 4.9, 4.4, 7.5, 6.3, 6.8, 8.5, 6.8, 4.4, 5.9, 7, 7, 4.7];
+const GIANT = [15, 15, 15, 16, 15, 15, 15, 15, 15, 34, 15, 38, 15, 15, 14, 15, 22, 15, 15, 15, 27, 15, 27, 15, 23, 15, 15, 23, 7, 17];
+// with a single life some maps were walls: there, and only in that mode, everything that walks is this much weaker
+const MERCY = { 20: 0.75, 24: 0.75, 25: 0.85, 28: 0.6, 29: 0.75, 30: 0.75 };
 LEVELS.forEach((L, i) => {
   const t = i / (LEVELS.length - 1); L.n = i + 1;
   L.waves = 7 + Math.round(14 * t); L.top = 7 + 17 * Math.pow(t, 0.9); if (L.last) { L.waves = 24; L.top = 27; } L.step = (L.top - 1) / (L.waves - 1);
   L.v = w => 1 + (w - 1) * L.step;
-  L.bossHp = L.last ? 40 : 15 + 15 * t; L.prize = 15 + 5 * i; L.fatal = i >= 14;                // from the middle of the campaign, a boss that gets through ends the map
+  L.bossHp = GIANT[i]; L.grit = GRIT[i]; L.mercy = MERCY[i + 1] || 1; L.prize = 15 + 5 * i; L.fatal = i >= 14;                // from the middle of the campaign, a boss that gets through ends the map
 });
 
 // ---------- the waves of a level: [kind, how many, seconds between two]. The kinds come in one after the other, the boss with the last wave.
@@ -1989,7 +1995,8 @@ const hpBase = n => BAL.hp0 * Math.pow(BAL.hpG, n - 1) * (1 + BAL.hpL * (n - 1))
 const goldBase = n => BAL.gold0 * (1 + BAL.goldL * (n - 1));
 const armorBase = n => BAL.armor0 * Math.pow(BAL.armorG, n - 1);
 // the same, for wave w of whatever is being played
-const hpFor = (t, w) => LV ? hpBase(LV.v(w)) * (FOES[t].boss ? LV.bossHp * (w < LV.waves ? 0.45 : 1) : FOES[t].hp) : hpBase(w) * FOES[t].hp;
+let HARD = false;      // the run in play allows no mistake
+const hpFor = (t, w) => LV ? (HARD ? LV.mercy : 1) * hpBase(LV.v(w)) * (FOES[t].boss ? LV.bossHp * (w < LV.waves ? 0.45 : 1) : FOES[t].hp * LV.grit) : hpBase(w) * FOES[t].hp;
 const goldFor = (t, w) => LV ? goldBase(LV.v(w)) * LV.step * (FOES[t].boss ? 16 : FOES[t].gold) : goldBase(w) * FOES[t].gold;
 const clearGold = w => LV ? (15 + 3 * LV.v(w)) * LV.step : 15 + 3 * w;
 const runesFor = w => LV ? Math.max(1, pearlsFor(Math.round(LV.v(w)))) : pearlsFor(w);
@@ -2081,7 +2088,8 @@ const MAP = 6, MAPC = 8;                                // changes with the map:
 // a plain game ends with a victory once this wave, the last new boss, is beaten; an endless one never does
 const LAST = 60, lastOf = S => S.camp ? CMA.LEVELS[S.camp - 1].waves : LAST, won = S => !S.endless && S.cleared >= lastOf(S) && S.lives > 0;
 // puts a map of the campaign in play (1 to 30), or the spiral (0)
-function useLevel(n) {
+function useLevel(n, hard) {
+  HARD = !!(n && hard);
   n = CMA.LEVELS[n - 1] ? n : 0; if (n === W.key) return;
   LV = n ? CMA.LEVELS[n - 1] : null; W.use(LV); PLOTS = W.PLOTS; PATH_L = W.PATH_L; posAt = W.posAt; lastWave = 0; lastList = []; api.PLOTS = PLOTS; api.PATH_L = PATH_L; api.posAt = posAt;
 }
@@ -2167,7 +2175,7 @@ function seatSync(S, present, dt) {
 }
 
 function startRun(S, id, camp, hard) {
-  S.camp = camp || 0; S.hard = !!(S.camp && hard); useLevel(S.camp);
+  S.camp = camp || 0; S.hard = !!(S.camp && hard); useLevel(S.camp, S.hard);
   S.run = id; S.phase = 'prep'; S.tick = 0; S.wave = 0; S.cleared = 0; S.timer = -1; S.si = 0; S.st = 0; S.spawn = []; S.hold = false;
   S.towers = []; S.enemies = []; S.shots = []; S.nid = 1; S.rng = ((id ^ 0x9e3779b9) >>> 0) || 1; S.paused = false;
   let lives = LIVES0 - LIVES_MATE;
@@ -2454,13 +2462,13 @@ function encode(S, whole) {
     sp: S.speed, pz: S.paused ? 1 : 0, au: S.auto ? 1 : 0, en: S.endless ? 1 : 0, cl: S.camp, ch: S.hard ? 1 : 0, n: S.nid, g: S.rng, z: S.za.join(''), hd: S.hold ? 1 : 0, ea, eb,
     S: S.seats.map(s => s ? [s.pid, s.name, Math.round(s.gold * 10) / 10, packLv(s.lv), s.stars, s.ack, s.on ? 1 : 0, s.k, s.sv, Math.round(s.wx), Math.round(s.wy), s.mx, s.my] : 0), T, E };
 }
-function decode(o, prev) { const was = W.key, S = read(o, prev); if (!S) useLevel(was); return S; }      // a picture that makes no sense leaves the map as it was
+function decode(o, prev) { const was = W.key, hard = HARD, S = read(o, prev); if (!S) useLevel(was, hard); return S; }      // a picture that makes no sense leaves the map as it was
 function read(o, prev) {
   if (!o || typeof o !== 'object' || o.m !== (o.cl ? MAPC : MAP) || typeof o.T !== 'string' || typeof o.E !== 'string' || o.T.length % 6 || o.E.length % 13 || o.T.length > 6 * TOWERS_MAX || o.E.length > 52000) return null;
   if (!Array.isArray(o.S) || o.S.length !== MAXP || typeof o.z !== 'string' || !/^[01]+$/.test(o.z) || o.z.length !== MAXP) return null;
   if (!int(o.ph, 0, 3) || !num(o.k, 0, 1e12) || !int(o.w, 0, 1e6) || !int(o.c, 0, 1e6) || !num(o.tm, -1, 1e6) || !int(o.si, 0, 1e4) || !num(o.st, -5, 1e5)
     || !num(o.L, 0, 1e4) || !int(o.LM, 1, 1e4) || !int(o.sp, 1, 3) || !int(o.n, 1, 46001) || !num(o.g, 0, 4294967296) || !num(o.r, 0, 2147483647) || !int(o.ea, 0, 46001) || !int(o.eb, 0, 46001)) return null;
-  const S = newState(); S.camp = int(o.cl, 1, CMA.LEVELS.length) ? o.cl : 0; S.hard = !!S.camp && o.ch === 1; useLevel(S.camp);
+  const S = newState(); S.camp = int(o.cl, 1, CMA.LEVELS.length) ? o.cl : 0; S.hard = !!S.camp && o.ch === 1; useLevel(S.camp, S.hard);
   S.run = o.r; S.phase = PH[o.ph]; S.tick = o.k; S.wave = o.w; S.cleared = o.c; S.timer = o.tm; S.si = o.si; S.st = o.st; S.lives = o.L; S.livesMax = o.LM;
   S.speed = o.sp; S.paused = o.pz === 1; S.auto = o.au !== 0; S.endless = !S.camp && o.en !== 0; S.nid = o.n; S.rng = o.g >>> 0 || 1; S.hold = o.hd === 1;
   S.za = o.z.split('').map(Number);
@@ -8214,7 +8222,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 15;
+const PROTO = 16;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
@@ -8573,7 +8581,7 @@ const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), pace = F => F.sp < 45 
 const book = { t: -1, wave: 1 }, LONGWAYS = new Set(['loup', 'chariot', 'belier', 'hydre', 'raptor', 'tricera', 'tyran', 'rouleur']), pose = t => LONGWAYS.has(C.FOES[t].id) ? -0.12 : -Math.PI / 2;      // in the bestiary nobody turns: the long ones are seen from the side, the others from the front
 // where one met only in the campaign first shows up, and what it has there
 const firstAt = t => C.LEVELS.find(L => L.boss === C.FOES[t].id || L.foes.includes(C.FOES[t].id));
-const bookHp = t => C.FOES[t].zone ? (L => Math.round(C.hpBase(C.FOES[t].boss ? L.v(L.waves) : 1) * (C.FOES[t].boss ? L.bossHp : C.FOES[t].hp)))(firstAt(t)) : Math.round(C.hpBase(Math.max(book.wave, C.FOES[t].since || 1)) * C.FOES[t].hp);       // what it has the next time it may come
+const bookHp = t => C.FOES[t].zone ? (L => Math.round(C.hpBase(C.FOES[t].boss ? L.v(L.waves) : 1) * (C.FOES[t].boss ? L.bossHp : C.FOES[t].hp * L.grit)))(firstAt(t)) : Math.round(C.hpBase(Math.max(book.wave, C.FOES[t].since || 1)) * C.FOES[t].hp);       // what it has the next time it may come
 function showFoe(t, known, btn) {
   for (const o of document.querySelectorAll('.beast.sel')) o.classList.remove('sel'); btn.classList.add('sel');
   if (book.t === (known ? t : -2 - t)) return; book.t = known ? t : -2 - t;
@@ -9085,7 +9093,7 @@ function boot(saved) {
   const N = kept && kept.ph >= 1 && kept.ph <= 2 ? C.decode(kept, null) : null;
   const mine = N && N.seats.find(s => s && s.pid === was);
   if (mine) { mine.pid = me.pid; S = N; S.paused = true; }          // shown behind the menu; Continuer sets it going again
-  C.useLevel(S.camp); syncSeats(0); autoStart();
+  C.useLevel(S.camp, S.hard); syncSeats(0); autoStart();
   buildPalette(); buildTree(); buildCrew(); buildOpt(); useOpt(); hud(); paintSave(); openMenu(); setTimeout(askName, DESK ? 60 : 2000);
   try {
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},33)'], { type: 'text/javascript' })));
