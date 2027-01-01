@@ -190,6 +190,19 @@ dialog button.quiet,#crew button.quiet,#cList .who{background:none;border-color:
 
 .snd{position:absolute;right:16px;top:10px;width:42px;height:42px;padding:8px;min-height:0;background:rgba(23,18,28,.9);border:1.5px solid #8a6330;border-radius:8px;color:#f3ead4;z-index:3}.snd:hover{background:#8f2a1c;border-color:#e3a92f}.snd svg{display:block;width:100%;height:100%}
 .snd .off,.snd[aria-pressed=true] .on{display:none}.snd[aria-pressed=true] .off{display:inline}.snd[aria-pressed=true]{color:#cdb88f}#iNote:empty{display:none}
+#dOpt{width:min(560px,94vw)}.opts[hidden],.olist[hidden]{display:none}.olist{display:grid;gap:10px;margin:4px 0 10px}dialog .olist button{text-align:left;font-size:21px;padding:12px 18px}
+dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;color:#cdb88f;font-size:14px;line-height:1.3;margin-top:1px}.opts .o{padding:6px 0}
+#iName{width:100%;font:700 20px/1.2 inherit;background:#241c18;color:#f3ead4;border:1.5px solid #8a6330;border-radius:8px;padding:10px 12px}
+#dBook{width:min(1180px,96vw)}
+.codex{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:22px;align-items:start}
+.codex .book{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}.codex h3:first-child{margin-top:0}
+.beast{text-align:left;font:inherit;min-height:0;cursor:pointer}dialog button.beast{background:rgba(36,28,20,.72);border-color:#6f5024}.beast b,.beast span{display:block}dialog button.beast.sel,dialog button.beast:not(:disabled):hover{background:rgba(143,42,28,.5);border-color:#e3a92f}
+#kCard{position:sticky;top:0;background:rgba(12,12,22,.62);border:1.5px solid #8a6330;border-radius:8px;padding:12px 16px 16px;display:grid;gap:8px}
+#kPic{width:100%;height:auto;aspect-ratio:1;border:1.5px solid #6f5024;border-radius:6px;background:radial-gradient(70% 34% at 50% 88%,rgba(224,112,47,.55),transparent),linear-gradient(#121b33,#33284b 55%,#7a3d4c 82%,#2a1a22)}
+#kCard h3{font-size:30px;margin:2px 0 0}#kTitle{color:#cdb88f;font-weight:700;margin-top:-6px}#kTitle:empty{display:none}#kLore{font-size:16.5px;line-height:1.45}
+#kStats{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;padding:8px 0;border-block:1.5px solid #6f5024;font-size:15px}#kStats:empty{display:none}#kStats dt{color:#cdb88f}#kStats dd{margin:0;font-weight:700}
+.tale{display:grid;gap:16px;max-width:66ch;margin:0 auto;font-size:18px;line-height:1.55;padding:4px 0 10px}.tale h3{font-size:27px;margin:0 0 4px}.tale .last{color:#f0c56a;font-family:"Grenze Gotisch",Georgia,serif;font-size:26px;line-height:1.25;text-align:center;margin-top:6px}#dLore{width:min(800px,94vw)}
+@media (max-width:940px){.codex{grid-template-columns:minmax(0,1fr)}#kCard{order:-1;grid-template-columns:120px minmax(0,1fr);max-height:46vh;overflow-y:auto;z-index:1;background:#151424}#kPic{grid-row:1/4;align-self:start}#kLore{grid-column:1/-1}#kCard h3{font-size:24px}}
 @media (max-width:1400px){.hud h1{display:none}}
 @media (max-width:1180px){
   #cards{width:372px}
@@ -245,6 +258,7 @@ dialog button.quiet,#crew button.quiet,#cList .who{background:none;border-color:
       <button id="mTeam" hidden><b>Jouer avec des amis</b><span></span></button>
       <button id="mTree"><b>Améliorations</b><span></span></button>
       <button id="mBook"><b>Bestiaire</b></button>
+      <button id="mLore"><b>L’histoire</b></button>
       <button id="mOpt"><b>Options</b></button>
       <button id="mQuit"><b>Quitter</b></button>
     </nav>
@@ -358,17 +372,43 @@ dialog button.quiet,#crew button.quiet,#cList .who{background:none;border-color:
 </dialog>
 
 <dialog id="dOpt">
-  <div class="dhead"><h2>Options</h2><button id="oReset">Tout remettre par défaut</button><button data-close>Fermer</button></div>
-  <div id="oBody" class="opts"></div>
+  <div class="dhead"><h2 id="oTitle">Options</h2><button id="oBack" hidden>Retour</button><button data-close>Fermer</button></div>
+  <div id="oList" class="olist"></div>
+  <button id="oReset" class="quiet">Tout remettre par défaut</button>
+  <div id="oBody" class="opts" hidden></div>
+</dialog>
+
+<dialog id="dName" class="small">
+  <div class="dhead"><h2>Bienvenue, bâtisseur</h2></div>
+  <form id="fName" class="room" autocomplete="off">
+    <p>Quel nom graver sur la première pierre ? Tes amis le verront au-dessus de ton bâtisseur.</p>
+    <input id="iName" type="text" maxlength="16" spellcheck="false" aria-label="Ton nom" placeholder="Ton nom">
+    <button id="nOk" type="submit" class="primary" disabled>Commencer</button>
+  </form>
 </dialog>
 
 <dialog id="dBook">
   <div class="dhead"><h2>Bestiaire</h2><button data-close>Fermer</button></div>
-  <p class="mute">Ce qui est déjà venu jusqu'à toi, et ce qui arrive à la prochaine vague. Le reste se découvre en allant plus loin.</p>
-  <h3>Orcs et démons</h3>
-  <div id="kFoes" class="book"></div>
-  <h3>Boss, un toutes les dix vagues</h3>
-  <div id="kBoss" class="book"></div>
+  <div class="codex">
+    <div>
+      <h3>Orcs et démons</h3>
+      <div id="kFoes" class="book"></div>
+      <h3>Boss, un toutes les dix vagues</h3>
+      <div id="kBoss" class="book"></div>
+    </div>
+    <article id="kCard" aria-live="polite">
+      <canvas id="kPic" width="400" height="400" aria-hidden="true"></canvas>
+      <h3 id="kName"></h3>
+      <p id="kTitle"></p>
+      <dl id="kStats"></dl>
+      <p id="kLore"></p>
+    </article>
+  </div>
+</dialog>
+
+<dialog id="dLore">
+  <div class="dhead"><h2>L’histoire</h2><button data-close>Fermer</button></div>
+  <div id="lBody" class="tale"></div>
 </dialog>
 
 <dialog id="dAsk" class="small">
@@ -872,6 +912,41 @@ function drawBoss(c, P, e, t) {
 
 return { BOSSES, bossFor, drawBoss };
 })();
+</script>
+<script>
+// ===== The story of the world, and what is told of each creature. Words only: nothing here changes the rules. =====
+window.CML = {
+  story: [
+    ['La Première Flamme', 'Au cœur du Valtour brûle la Première Flamme. Tous les feux du monde en descendent : les forges des nains, les lanternes des elfes, l’âtre de la plus petite ferme des hommes. Si elle s’éteint, aucun ne se rallumera.'],
+    ['La route qui tourne', 'Pour la protéger, les trois peuples ont bâti une citadelle, puis une route enroulée autour d’elle. Un serment est gravé sous ses pavés : qui veut la Flamme doit marcher jusqu’au bout, sans jamais couper. « Un mur s’escalade, disaient les anciens. Un chemin, non. »'],
+    ['Le Roi sans Feu', 'Sous la terre règne Orgueth, qui était roi quand le monde était encore froid. Il a ouvert quatre portails aux coins de la route. Aux orcs, chassés par un hiver qui ne finit plus, il a promis la chaleur. Ils marchent pour leurs enfants, et ne savent pas qu’il veut souffler la Flamme.'],
+    ['Celui qui se souvient', 'Chaque fois que la citadelle tombe, sa cloche sonne, et le temps se rembobine comme la route. Tout le monde oublie, sauf celui qui a posé la première pierre. C’est toi, le bâtisseur. Les runes sont ce que la pierre retient de chaque bataille, et les étoiles, ce qui reste d’une ère entière.'],
+    ['Les trois dormeurs', 'Un archimage, un titan de runes et un arbre plus vieux que la route dorment sous la colline. Ils ne se lèvent que pour un bâtisseur qui a fait ses preuves.'],
+    ['', 'Tu as déjà perdu mille fois, et personne ne le sait. Reprends ton marteau.'],
+  ],
+  foes: {
+    gobelin: 'On leur a dit qu’au bout de la route, il fait chaud toute l’année. Aucun n’a demandé qui le leur avait dit. Ils avancent en se tenant par la ceinture, pour ne pas se perdre dans les virages.',
+    loup: 'Les clans du nord les élevaient pour tirer les traîneaux. Depuis que l’hiver ne finit plus, ils ne tirent plus rien : ils courent devant, et on les suit.',
+    orc: 'Son armure a été forgée dans la dernière forge encore tiède de son village. Il y a gravé à l’intérieur le nom de ses enfants. Il ne reculera pas.',
+    chariot: 'Un chariot de déménagement, au départ. On y a mis des pointes, et on a gardé les passagers. Quand il se brise, trois petits en sortent, vexés mais entiers.',
+    grouillot: 'Le plus petit de la famille, à qui l’on répète de rester dans le chariot. Il n’écoute jamais.',
+    spectre: 'Il gardait la route, il y a plusieurs ères. La cloche a rembobiné le monde, mais elle l’a oublié, lui. Il refait son tour de garde, dans le mauvais sens.',
+    ogre: 'Il porte la massue de son père, qui portait celle du sien. Aucun des trois n’a jamais trouvé la porte d’entrée : ils ont toujours fait un trou à côté.',
+    berserker: 'Il a juré de ne plus jamais avoir froid. À la première blessure, le sang lui monte aux joues, et pour la première fois depuis des années, il a chaud. Alors il court.',
+    troll: 'Coupez-lui un doigt, il en repousse deux. Il a cessé de compter, et les gants lui coûtent une fortune.',
+    chamane: 'Elle seule a vu, dans la fumée, ce qu’Orgueth compte faire de la Flamme. Elle soigne les siens et se tait : la vérité ne tient pas chaud.',
+    nuee: 'Cinq diablotins qui se détestent, serrés en boule parce qu’Orgueth l’a ordonné. Au premier choc, ils retrouvent leur liberté et chacun accuse les autres.',
+    diablotin: 'Une étincelle tombée du trône d’Orgueth, à qui des jambes ont poussé. Il ne sait pas encore pourquoi il court, mais il trouve ça très drôle.',
+    gargouille: 'Elle ornait la citadelle avant la première chute. Mille ères sous la pluie, sans un merci : le jour où Orgueth lui a parlé, elle est descendue de son mur.',
+    belier: 'Taillé dans le dernier chêne du nord. Trois gobelins le poussent de l’intérieur, à l’abri des flèches et de la conversation des autres.',
+    seigneur: 'Gor a uni quarante clans en une seule nuit, à coups de tête. Il sait que le pacte avec Orgueth est un piège. Il compte prendre la Flamme le premier, et régler ce détail ensuite.',
+    liche: 'Elle fut la première reine du Valtour. On lui avait promis qu’elle verrait la fin de la route. Elle l’a vue si souvent qu’elle n’a plus de visage, et ses anciens gardes la suivent encore.',
+    ardent: 'Orgueth lui a confié la seule braise de son royaume, avec ordre de ne jamais la réveiller. Frappez-le assez fort, et il désobéit.',
+    golem: 'Les nains l’ont taillé pour poser les pavés de la route. Il a fini son travail il y a mille ans, et personne n’est venu lui dire de s’arrêter. Il revient donc les reprendre, un par un.',
+    necromant: 'Lui aussi se souvient de toutes les ères. Il fut bâtisseur avant toi, et il a posé son marteau le jour où il a compris qu’il faudrait recommencer. Il ne te veut aucun mal : il veut que ça finisse.',
+    hydre: 'Une tête pour chaque porte qu’elle a avalée. Elles ne sont jamais d’accord sur le chemin, ce qui explique sa lenteur. Le jour où elles s’entendront, il n’y aura plus de route.',
+  },
+};
 </script>
 <script>
 // ===== The look of the map: the square island, its spiral channel and corner basins, the plots, the open sea. No DOM here: every function is handed a canvas context
@@ -7444,7 +7519,7 @@ async function initCloud() {
     if (!snap.exists && snap.metadata && snap.metadata.fromCache) { await wait(4000); snap = await cloud.ref.get(); if (!snap.exists && snap.metadata && snap.metadata.fromCache) return; }
     if (snap.exists) {
       const remote = sane(snap.data());
-      if (remote.ts > meta.ts) { meta = remote; localOK = local.set(SAVE, JSON.stringify(dump())); metaChanged(); $('iName').value = meta.name; }
+      if (remote.ts > meta.ts) { meta = remote; localOK = local.set(SAVE, JSON.stringify(dump())); metaChanged(); if (meta.name && $('dName').open) $('dName').close(); }
       else if (meta.ts > remote.ts) cloud.dirty = true;
     } else if (meta.ts > 0) cloud.dirty = true;
     cloud.ok = true;
@@ -7786,28 +7861,55 @@ function traits(F) {
   if ((F.leak || 1) > 1) a.push('coûte ' + F.leak + ' vies s’il passe');
   return a;
 }
+// one creature on a canvas, at any size; turn: which way it looks
+function paintFoe(cvs, t, turn) {
+  const F = C.FOES[t], c = cvs.getContext('2d'), n = cvs.width;
+  if (V.portrait) { V.portrait('foe', F.id, cvs, null, turn); return; }
+  const P = V.pal(), k = Math.min(2.6, 46 / (F.r + 8)) * n / 128; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n);
+  c.setTransform(k, 0, 0, k, n / 2, n / 2); c.lineJoin = 'round';
+  c.save(); try { if (t < C.NF) window.CMF.drawFoe(c, P, { t, id: 1, hp: 1, mh: 1, sl: 0 }, 0.8); else window.CMB.drawBoss(c, P, { b: t - C.NF, t, id: 1, hp: 1, mh: 1, sl: 0 }, 0.8); } catch (e) {} c.restore();
+}
+const askMark = (cvs, col) => { const c = cvs.getContext('2d'), n = cvs.width; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.fillStyle = col; c.font = '400 ' + Math.round(n * 0.55) + 'px "Grenze Gotisch","Alegreya Sans",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', n / 2, n * 0.54); };
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), pace = F => F.sp < 45 ? 'lente' : F.sp < 70 ? 'moyenne' : 'rapide';
+const book = { t: -1, a: 0, wave: 1 };
+const bookHp = t => Math.round(C.hpBase(Math.max(book.wave, C.FOES[t].since || 1)) * C.FOES[t].hp);       // what it has the next time it may come
+function showFoe(t, known, btn) {
+  for (const o of document.querySelectorAll('.beast.sel')) o.classList.remove('sel'); btn.classList.add('sel');
+  if (book.t === (known ? t : -2 - t)) return; book.t = known ? t : -2 - t; book.a = -0.6;
+  const F = C.FOES[t], big = $('kPic'), st = $('kStats'); st.textContent = '';
+  if (!known) { askMark(big, '#cdb88f'); T('kName', 'Inconnu'); T('kTitle', ''); T('kLore', 'Personne n’est revenu pour le décrire. Il attend plus loin sur la route.'); return; }
+  T('kName', cap1(F.one)); T('kTitle', F.title || ''); T('kLore', window.CML.foes[F.id] || '');
+  const w = Math.max(book.wave, F.since || 1), tr = cap1(traits(F).filter(x => !/^coûte/.test(x)).join(', '));
+  for (const [a, b] of [['Points de vie', bookHp(t).toLocaleString('fr-FR') + ' à la vague ' + w], ['Allure', cap1(pace(F))], ['S’il passe', (F.leak || 1) > 1 ? F.leak + ' vies perdues' : '1 vie perdue'], ['Particularité', tr]]) if (b) st.append(el('dt', '', a), el('dd', '', b));
+  paintFoe(big, t, book.a);
+}
+// the creature on show turns slowly; called just before the scene is drawn over the corner it borrows
+function turnFoe(dt) { if (book.t < 0 || !V.portrait || !$('dBook').open || matchMedia('(prefers-reduced-motion:reduce)').matches) return; book.a += dt * 0.7; paintFoe($('kPic'), book.t, book.a); }
 function openBook() {
-  const seen = new Set(), upTo = Math.max(meta.best, live() ? S.wave : 0) + 1, P = V.pal();
+  const seen = new Set(), upTo = Math.max(meta.best, live() ? S.wave : 0) + 1; book.wave = live() && going() ? Math.max(1, S.phase === 'wave' ? S.wave : S.wave + 1) : 1; book.t = -1;
   const mark = t => { if (t == null || seen.has(t)) return; seen.add(t); const F = C.FOES[t]; if (F.split) mark(C.FID[F.split[0]]); if (F.brood) mark(C.FID[F.brood[0]]); };
   for (let n = 1; n <= upTo; n++) for (const q of C.spawnList(n)) mark(q[0]);
+  const n = Math.max(128, Math.min(400, $('cv').width, $('cv').height)); $('kPic').width = $('kPic').height = n;
   for (const box of [$('kFoes'), $('kBoss')]) box.textContent = '';
+  let first = null;
   C.FOES.forEach((F, t) => {
-    const known = seen.has(t), d = el('div', 'beast' + (known ? '' : ' unknown')), cvs = document.createElement('canvas'), c = cvs.getContext('2d');
-    cvs.width = cvs.height = 128;
-    c.fillStyle = P.lagoon; c.fillRect(0, 0, 128, 128);
-    if (known && V.portrait) V.portrait('foe', F.id, cvs, null, -0.6);
-    else if (known) {
-      const k = Math.min(2.6, 46 / (F.r + 8));
-      c.setTransform(k, 0, 0, k, 64, 64); c.lineJoin = 'round';
-      c.save(); try { if (t < C.NF) window.CMF.drawFoe(c, P, { t, id: 1, hp: 1, mh: 1, sl: 0 }, 0.8); else window.CMB.drawBoss(c, P, { b: t - C.NF, t, id: 1, hp: 1, mh: 1, sl: 0 }, 0.8); } catch (e) {} c.restore();
-    } else { c.fillStyle = P.foam; c.font = '400 70px "Grenze Gotisch","Alegreya Sans",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 64, 70); }
-    const tr = known ? traits(F) : [], sp = F.sp < 45 ? 'lent' : F.sp < 70 ? 'allure moyenne' : 'rapide';
-    d.append(cvs, el('b', '', known ? F.one.charAt(0).toUpperCase() + F.one.slice(1) : 'Inconnu'),
-      el('span', '', known ? 'Vie ×' + String(F.hp).replace('.', ',') + ', ' + sp + (tr.length ? ' ; ' + tr.join(', ') : '') + '.' + (F.desc ? ' ' + F.desc : '') : 'Pas encore croisé.'));
-    (t < C.NF ? $('kFoes') : $('kBoss')).append(d);
+    const known = seen.has(t), d = el('button', 'beast' + (known ? '' : ' unknown')), cvs = document.createElement('canvas'), tx = el('div', '');
+    cvs.width = cvs.height = 128; if (known) paintFoe(cvs, t, -0.6); else askMark(cvs, '#cdb88f');
+    tx.append(el('b', '', known ? cap1(F.one) : 'Inconnu'), el('span', '', known ? bookHp(t).toLocaleString('fr-FR') + ' PV, vague ' + Math.max(book.wave, F.since || 1) : 'Pas encore croisé'));
+    d.append(cvs, tx); d.onpointerenter = d.onfocus = d.onclick = () => showFoe(t, known, d);
+    (t < C.NF ? $('kFoes') : $('kBoss')).append(d); if (known && !first) first = [t, true, d];
   });
-  if (!$('dBook').open) $('dBook').showModal();
+  if (!$('dBook').open) $('dBook').showModal(); if (first) showFoe(...first);
 }
+function openLore() {
+  const b = $('lBody'); if (!b.childElementCount) for (const [h, p] of window.CML.story) { const s = el('section', ''); if (h) s.append(el('h3', '', h)); s.append(el('p', h ? '' : 'last', p)); b.append(s); }
+  $('dLore').showModal(); $('dLore').scrollTop = 0;
+}
+// the first time, and only then: who is playing?
+function askName() { if (meta.name || !inMenu || net.ro || $('dName').open || document.querySelector('dialog[open]')) return; $('dName').showModal(); $('iName').focus(); }
+$('dName').addEventListener('cancel', e => e.preventDefault()); $('dName').addEventListener('close', () => { if (!meta.name) setTimeout(askName, 50); });
+$('iName').oninput = () => { $('nOk').disabled = !$('iName').value.trim(); };
+$('fName').onsubmit = e => { e.preventDefault(); const v = $('iName').value.trim(); if (!v) return; txn(m => { m.name = C.cleanName(v); }); $('dName').close(); $('mNew').focus(); };
 let askDone = null;
 function ask(title, text, yes) {
   T('aTitle', title); T('aText', text); T('aYes', yes);
@@ -8127,7 +8229,7 @@ $('mDrop').onclick = async () => {
   if (going() && net.role === 'host') { const w = Math.max(1, S.wave); act({ o: 'Q' }); trackRun(); saveRun(); dropped = 'Partie abandonnée à la vague ' + w + '.'; } paintMenu(); $('mNew').focus();
 };
 $('nAuto').onclick = () => begin(true); $('nHand').onclick = () => begin(false);
-$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = newGame; $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); };
+$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = newGame; $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mLore').onclick = openLore; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); optGo(''); };
 $('mQuit').onclick = () => { saveRun(); if (net.role === 'host' && !others().length) S.paused = true; try { window.close(); } catch (e) {} T('mByeT', (going() ? 'Ta partie est enregistrée. ' : '') + 'Tu peux fermer la page.'); $('mMain').hidden = true; $('mBye').hidden = false; $('mBack').focus(); if (ac) ac.suspend(); };
 $('mBack').onclick = () => { $('mBye').hidden = true; $('mMain').hidden = false; wake(); paintMenu(); };
 $('dTree').addEventListener('close', () => { if (inMenu) paintMenu(); });
@@ -8160,29 +8262,31 @@ if (DESK) {
 // ---------- the options sheet
 const SHEET = [
   ['Affichage', [['quality', 'Qualité', { low: 'Basse', mid: 'Moyenne', high: 'Haute' }], ['res', 'Résolution', { 50: '50 %', 75: '75 %', 100: '100 %', 125: '125 %', 150: '150 %' }], ['full', 'Plein écran'], ['cap', 'Images par seconde', { 0: 'Sans limite', 30: '30', 60: '60' }], ['fps', 'Afficher les images par seconde'], ['theme', 'Lumière', { auto: 'Automatique', light: 'Jour', dark: 'Nuit' }], ['text', 'Taille du texte', { 90: 'Petite', 100: 'Normale', 115: 'Grande', 130: 'Très grande' }], ['shake', 'Secousses de l’écran']]],
-  ['Son', [['master', 'Volume général', [0, 100]], ['sfx', 'Effets', [0, 100]], ['music', 'Musique', [0, 100]], ['mute', 'Couper quand la page est cachée']]],
-  ['Jeu', [['name', 'Ton nom'], ['edge', 'Bouger la carte au bord de l’écran'], ['pan', 'Vitesse au bord', [30, 200]], ['wheel', 'Vitesse du zoom', [30, 200]]]],
+  ['Son', [['master', 'Volume général', [0, 100]], ['sfx', 'Effets', [0, 100]], ['music', 'Musique', [0, 100]], ['mute', 'Silence quand le jeu est réduit', , 'Le son se coupe quand tu passes sur une autre fenêtre en plein écran ou que tu réduis le jeu.']]],
+  ['Jeu', [['edge', 'Faire défiler la carte avec la souris', , 'Quand la souris touche un bord de l’écran, la carte avance de ce côté.'], ['pan', 'Vitesse de ce défilement', [30, 200]], ['wheel', 'Vitesse du zoom', [30, 200]]]],
 ];
 const KEYSHEET = [['1 à 9', 'choisir une tour'], ['Clic gauche', 'bâtir, sélectionner'], ['Clic gauche maintenu', 'bouger la carte'], ['Clic droit', 'déplacer le bâtisseur'], ['Espace', 'revenir sur le bâtisseur'], ['N', 'vague suivante'], ['Tab', 'tableau des scores'], ['U, F, X', 'améliorer, fusionner, vendre'], ['T', 'changer de cible'], ['M, V', 'ma zone, toute la carte'], ['Molette', 'zoomer'], ['Échap', 'annuler, puis menu']];
 const ctl = {};
+// the options: a short list, and one window for each entry
+function optPage(title) { const s = el('section'), b = el('button', '', title); s.dataset.t = title; s.hidden = true; b.onclick = () => optGo(title); $('oList').append(b); $('oBody').append(s); return s; }
+function optGo(title) { T('oTitle', title || 'Options'); show('oList', !title); show('oBody', !!title); show('oBack', !!title); show('oReset', !title); for (const s of $('oBody').children) s.hidden = s.dataset.t !== title; $('dOpt').scrollTop = 0; (title ? $('oBack') : $('oList').firstChild).focus(); }
 function buildOpt() {
   for (const [title, rows] of SHEET) {
-    const s = el('section'); s.append(el('h3', '', title));
-    for (const [k, label, kind] of rows) {
-      const o = el('label', 'o'), num = kind && !Array.isArray(kind) && typeof OPT0[k] === 'number'; let c, w; o.append(el('span', '', label));
+    const s = optPage(title);
+    for (const [k, label, kind, help] of rows) {
+      const o = el('label', 'o'), num = kind && !Array.isArray(kind) && typeof OPT0[k] === 'number'; let c, w; { const q = el('span', '', label); if (help) q.append(el('small', '', help)); o.append(q); }
       if (Array.isArray(kind)) { w = el('span', 'rg'); c = el('input'); c.type = 'range'; c.min = kind[0]; c.max = kind[1]; c.step = 5; const n = el('span'); w.append(c, n); c.oninput = () => { n.textContent = c.value + ' %'; setOpt(k, +c.value); }; }
       else if (kind) { w = c = el('select'); for (const v of num ? Object.keys(kind).sort((a, b) => a - b) : Object.keys(kind)) { const q = el('option', '', kind[v]); q.value = v; c.append(q); } c.onchange = () => setOpt(k, num ? +c.value : c.value); }
-      else if (k === 'name') { w = c = el('input'); c.type = 'text'; c.id = 'iName'; c.maxLength = 16; c.autocomplete = 'off'; c.spellcheck = false; c.placeholder = defName; c.oninput = () => { const v = c.value.trim(); txn(m => { m.name = v ? C.cleanName(v) : ''; }); }; }
       else { w = c = el('input'); c.type = 'checkbox'; c.onchange = k === 'full' ? () => { const p = c.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen(); if (p && p.catch) p.catch(() => { c.checked = false; }); } : () => setOpt(k, c.checked); if (k === 'full' && !document.fullscreenEnabled) { o.hidden = true; } }
       ctl[k] = c; o.append(w); s.append(o);
     }
-    $('oBody').append(s);
   }
-  const s = el('section'), d = el('dl'); s.append(el('h3', '', 'Commandes'), d); for (const [a, b] of KEYSHEET) d.append(el('dt', '', a), el('dd', '', b)); $('oBody').append(s);
+  const s = optPage('Commandes'), d = el('dl'); s.append(d); for (const [a, b] of KEYSHEET) d.append(el('dt', '', a), el('dd', '', b));
   document.addEventListener('fullscreenchange', () => { ctl.full.checked = !!document.fullscreenElement; });
+  $('oBack').onclick = () => optGo(''); $('dOpt').addEventListener('cancel', e => { if (!$('oBack').hidden) { e.preventDefault(); optGo(''); } });
   $('oReset').onclick = () => { for (const k in OPT0) opt[k] = OPT0[k]; local.set('colimacon.opt.v1', '{}'); useOpt(); paintOpt(); };
 }
-function paintOpt() { for (const k in opt) { const c = ctl[k]; if (!c) continue; if (c.type === 'checkbox') c.checked = opt[k]; else { c.value = String(opt[k]); if (c.type === 'range') c.nextSibling.textContent = opt[k] + ' %'; } } ctl.name.value = meta.name; ctl.full.checked = !!document.fullscreenElement; }
+function paintOpt() { for (const k in opt) { const c = ctl[k]; if (!c) continue; if (c.type === 'checkbox') c.checked = opt[k]; else { c.value = String(opt[k]); if (c.type === 'range') c.nextSibling.textContent = opt[k] + ' %'; } } ctl.full.checked = !!document.fullscreenElement; }
 function setOpt(k, v) { opt[k] = v; local.set('colimacon.opt.v1', JSON.stringify(opt)); useOpt(); }
 const theme0 = document.documentElement.dataset.theme;
 function useOpt() {
@@ -8230,6 +8334,7 @@ function frame(now) {
   if (now - lastTick > 250) tick();                         // the worker clock failed or is slow: keep the game moving
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
   edgePan(dt);
+  turnFoe(dt);
   if (cv.width > 1 && V.size()[0] > 1) V.draw(dt);
   if (hudDirty || now - lastHud > 150) { lastHud = now; hud(); }
 }
@@ -8244,7 +8349,7 @@ function boot(saved) {
   const mine = N && N.seats.find(s => s && s.pid === was);
   if (mine) { mine.pid = me.pid; S = N; S.paused = true; }          // shown behind the menu; Continuer sets it going again
   syncSeats(0); autoStart();
-  buildPalette(); buildTree(); buildCrew(); buildOpt(); useOpt(); hud(); paintSave(); openMenu();
+  buildPalette(); buildTree(); buildCrew(); buildOpt(); useOpt(); hud(); paintSave(); openMenu(); setTimeout(askName, DESK ? 60 : 2000);
   try {
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},33)'], { type: 'text/javascript' })));
     w.onmessage = tick;                                     // a worker keeps time even when the tab is in the background
