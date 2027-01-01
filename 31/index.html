@@ -472,7 +472,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   <div class="row"><button id="aYes" class="primary"></button><button id="aNo">Annuler</button></div>
 </dialog>
 
-<script>window.CMRICH=["araigneau","araignee","arbre","arbre2","arbre3","archimage","archimage2","archimage3","ardent","arrow","automate","baliste","baliste2","baliste3","batisseur","behemoth","belier","berserker","bloom","bolt","bomb","bombarde","bombarde2","bombarde3","bouclier","builder","bush","cactus","camp","caravane","centaure","cerbere","chamane","chariot","chevalier","cite","coeur","colonne","colosse","conque","coquille","crabe","crag","cratere","cristal","cuve","cyclope","diablotin","drakkar","escalier","ferme","ferraille","fir","flame","forge","forge2","forge3","foudre","foudre2","foudre3","fougere","garde","garde2","garde3","gardien","gargouille","geant","geantgivre","gelee","gilt","givre","givre2","givre3","glace","gobelin","golem","grandeforge","gris","grotte","grouillot","hammer","hurleuse","huttes","hydre","keep","kerb","leaf","liche","longcou","loup","maisons","maudit","mausolee","mere","mesa","mort","moulin","navire","necromant","nuee","ogre","ombre","orb","orc","orgue","orgue2","orgue3","orgueth","os","palmier","pic","pine","plante","pleureuse","pont","pontbois","pontnoir","portal","porte","ptero","pylone","raptor","refuge","rocher","rocher2","rocher3","rock","rocket","roi","rouleur","salamandre","sanctuaire","sanctuaire2","sanctuaire3","sanglier","sansvisage","sapin","seigneur","shard","site","sonde","spear","spectre","spike","station","sylve","sylve2","sylve3","temple","titan","titan2","titan3","tombe","torch","tourmenteur","tours","tree","tricera","troll","trone","tyran","usine","volcan","wyverne"]</script>
+<script>window.CMRICH=["araigneau","araignee","arbre","arbre2","arbre3","archimage","archimage2","archimage3","ardent","arrow","automate","baliste","baliste2","baliste3","batisseur","behemoth","belier","berserker","bloom","bolt","bomb","bombarde","bombarde2","bombarde3","bouclier","builder","bush","cactus","camp","caravane","carte","centaure","cerbere","chamane","chariot","chevalier","cite","coeur","colonne","colosse","conque","coquille","crabe","crag","cratere","cristal","cuve","cyclope","diablotin","drakkar","escalier","ferme","ferraille","fir","flame","forge","forge2","forge3","foudre","foudre2","foudre3","fougere","garde","garde2","garde3","gardien","gargouille","geant","geantgivre","gelee","gilt","givre","givre2","givre3","glace","gobelin","golem","grandeforge","gris","grotte","grouillot","hammer","hurleuse","huttes","hydre","keep","kerb","leaf","liche","longcou","loup","maisons","maudit","mausolee","mere","mesa","mort","moulin","navire","necromant","nuee","ogre","ombre","orb","orc","orgue","orgue2","orgue3","orgueth","os","palmier","pic","pine","plante","pleureuse","pont","pontbois","pontnoir","portal","porte","ptero","pylone","raptor","refuge","rocher","rocher2","rocher3","rock","rocket","roi","rouleur","salamandre","sanctuaire","sanctuaire2","sanctuaire3","sanglier","sansvisage","sapin","seigneur","shard","site","sonde","spear","spectre","spike","station","sylve","sylve2","sylve3","temple","titan","titan2","titan3","tombe","torch","tourmenteur","tours","tree","tricera","troll","trone","tyran","usine","volcan","wyverne"]</script>
 <script>
 // ===== Colours and a few drawing helpers shared by every module. No DOM here. =====
 window.CMP = (() => {
@@ -7103,7 +7103,7 @@ return { tower: id => { const [a, t] = id.split('@'); return get('t', id, (t ===
 // A sculpted model walks by itself: every point knows which limb it belongs to and how much it follows, and the card that draws it swings the limbs. The stride of each copy travels in its colour.
 window.CMR = (() => {
 'use strict';
-const LIST = new Set(window.CMRICH || []), raw = {}, shines = [], asked = new Set(), ready = {}, wait = []; const GAIT = { h: 0, roll: 0, lean: 0 }; let THREE = null, env = null, shine = 0.5;
+const LIST = new Set(window.CMRICH || []), raw = {}, shines = [], asked = new Set(), files = new Set(), ready = {}, wait = []; const GAIT = { h: 0, roll: 0, lean: 0 }; let THREE = null, env = null, shine = 0.5;
 const un64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 const inflate = async s => new Uint8Array(await new Response(new Blob([un64(s)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 const picture = (s, srgb) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new THREE.CanvasTexture(i); t.flipY = true; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; ok(t); }; i.onerror = no; i.src = 'data:image/webp;base64,' + s; });
@@ -7166,12 +7166,12 @@ function soles(R, limbs) {
 }
 async function build(id) { const D = raw[id]; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, lods: D.lods.map((l, i) => mesh(l, b[i])), mat, shade }; if (ready[id].on) ready[id].low = soles(ready[id], D.limbs); delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
 return {
-  start(T, gl) { THREE = T; room(gl); for (const id in raw) build(id); },
-  add(id, D) { raw[id] = D; if (THREE) build(id); },
+  start(T, gl) { THREE = T; room(gl); for (const id in raw) if (asked.has(id)) build(id); },
+  add(id, D) { if (ready[id]) return; raw[id] = D; if (THREE && asked.has(id)) build(id); },      // a file may bring several models (the web page packs them): only those asked for are made
   has: id => LIST.has(id), get: id => ready[id] || null, when: f => wait.push(f),
   light(v) { shine = v; for (const m of shines) m.envMapIntensity = v; },      // how much of the sky shines on them: less by night. `dusk` is the matter for the home screen
   // asks for a model; comes back at once, and when() is told later
-  ask(id) { if (!LIST.has(id) || asked.has(id)) return; asked.add(id); const s = document.createElement('script'); s.src = (window.CMRICHAT || '') + 'm-' + id + '.js'; s.onerror = () => { s.remove(); if (!s.again) setTimeout(() => asked.delete(id), 20000); }; document.head.append(s); },
+  ask(id) { if (!LIST.has(id) || asked.has(id)) return; asked.add(id); if (raw[id]) { if (THREE) build(id); return; } const P = window.CMPACK, f = P ? 'p-' + P[id] : 'm-' + id; if (files.has(f)) return; files.add(f); const s = document.createElement('script'); s.src = (window.CMRICHAT || '') + f + '.js'; s.onerror = () => { s.remove(); files.delete(f); setTimeout(() => asked.delete(id), 20000); }; document.head.append(s); },
   // what the whole body does at this point of the stride: lowest when a foot carries it, up between two steps, leaning forward, swaying from one leg to the other
   gait(R, u, k) { const a = (u - R.on / 2) * Math.PI * 2; GAIT.h = k * R.hop * (0.5 - 0.5 * Math.cos(a * 2)); if (R.low) { const t = (u - Math.floor(u)) * TICKS, i = t | 0, f = t - i; GAIT.h = Math.max(GAIT.h, -Math.min(R.low[i % TICKS], R.low[(i + 1) % TICKS])); } GAIT.roll = k * ROLL * Math.cos(a); GAIT.lean = k * R.lean; return GAIT; },
   // n copies drawn together. walk(i, stride from 0 to 1, how much it moves)
@@ -7180,6 +7180,50 @@ return {
     const lods = R.lods.map(g => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setAttribute('own', own); q.setIndex(g.index); q.boundingBox = g.boundingBox; q.boundingSphere = g.boundingSphere; return q; });
     const m = new THREE.InstancedMesh(lods[lod], R.mat, n); m.ownArr = own; for (let i = 3; i < n * 4; i += 4) own.array[i] = 0; m.fine = l => { m.geometry = lods[l]; }; m.own = (i, c, a, back) => { const o = own.array; if (c) { o[i * 4] = c.r; o[i * 4 + 1] = c.g; o[i * 4 + 2] = c.b; } o[i * 4 + 3] = a || 0; m.instanceColor.array[i * 3 + 2] = back || 0; }; m.customDepthMaterial = R.shade; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.walk = (i, u, k) => { const a = m.instanceColor.array; a[i * 3] = u - Math.floor(u); a[i * 3 + 1] = k; }; return m; }
 };
+})();
+</script>
+<script>
+// ===== The matter of the ground: blades of grass, grit and worn earth laid over the painted colours, with a relief that takes the light. One small picture that repeats, made once. =====
+window.CMGR = (() => {
+'use strict';
+let tex = null, pic = null; const S = 512, rnd = (() => { let s = 7; return () => { s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0; return ((s ^ (s >>> 13)) >>> 0) / 4294967296; }; })();
+function sheet(f) { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#808080'; x.fillRect(0, 0, S, S); const around = (X, Y, r, g) => { for (const a of [0, -S, S]) for (const b of [0, -S, S]) if (X + a > -r && X + a < S + r && Y + b > -r && Y + b < S + r) { x.save(); x.translate(X + a, Y + b); g(x); x.restore(); } }; f(x, around); return x.getImageData(0, 0, S, S).data; }
+const grey = (v, a) => 'rgba(' + [v, v, v].map(Math.round).join() + ',' + a + ')';
+// the same grass in grey, for a flat picture (the map of the campaign)
+function grain() { if (pic) return pic; pic = document.createElement('canvas'); pic.width = pic.height = S; const x = pic.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, S, S); for (let i = 0; i < 2600; i++) { const X = rnd() * S, Y = rnd() * S, l = 5 + 10 * rnd(), a = -Math.PI / 2 + 1.5 * (rnd() - 0.5); x.strokeStyle = grey(rnd() < 0.5 ? 66 : 190, 0.5); x.lineWidth = 1 + 1.4 * rnd(); for (const u of [0, -S, S]) for (const v of [0, S]) { x.beginPath(); x.moveTo(X + u, Y + v); x.lineTo(X + u + l * Math.cos(a), Y + v + l * Math.sin(a)); x.stroke(); } } return pic; }
+function make(THREE) {
+  if (tex) return tex;
+  // grass: tufts of short blades, dark at the foot and light at the tip
+  const grass = sheet((x, at) => { for (let i = 0; i < 420; i++) { const r = 16 + 34 * rnd(), v = rnd() < 0.5 ? 92 : 150; at(rnd() * S, rnd() * S, r, c => { const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, grey(v, 0.3)); g.addColorStop(1, grey(v, 0)); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); }); }
+    for (let i = 0; i < 1500; i++) { const X = rnd() * S, Y = rnd() * S, n = 4 + (rnd() * 4 | 0), tone = 128 + 46 * (rnd() - 0.5); for (let k = 0; k < n; k++) { const l = 9 + 15 * rnd(), a = -Math.PI / 2 + (k / (n - 1) - 0.5) * 2 + 0.3 * (rnd() - 0.5), b = a + 0.5 * (rnd() - 0.5), w = 1.3 + 1.2 * rnd(); at(X, Y, 28, c => { const ex = l * Math.cos(b), ey = l * Math.sin(b), g = c.createLinearGradient(0, 0, ex, ey); g.addColorStop(0, grey(tone - 48, 0.75)); g.addColorStop(1, grey(tone + 52, 0.85)); c.fillStyle = g; c.beginPath(); const nx = -Math.sin(a) * w, ny = Math.cos(a) * w; c.moveTo(-nx, -ny); c.quadraticCurveTo(l * 0.6 * Math.cos(a) - nx, l * 0.6 * Math.sin(a) - ny, ex, ey); c.quadraticCurveTo(l * 0.6 * Math.cos(a) + nx, l * 0.6 * Math.sin(a) + ny, nx, ny); c.fill(); }); } } });
+  // earth: packed soil, grit and small stones, lit from the top left
+  const earth = sheet((x, at) => { for (let i = 0; i < 700; i++) { const r = 10 + 40 * rnd() * rnd(), v = 128 + 74 * (rnd() - 0.5); at(rnd() * S, rnd() * S, r * 1.5, c => { c.rotate(i); c.scale(1.5, 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, grey(v, 0.34)); g.addColorStop(1, grey(v, 0)); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); }); }
+    for (let i = 0; i < 900; i++) { const r = 1 + 5.4 * Math.pow(rnd(), 3), t = rnd() * 3, q = 0.65 + 0.35 * rnd(), v = 138 + 50 * rnd(); at(rnd() * S, rnd() * S, r * 2, c => { c.fillStyle = grey(50, 0.4); c.beginPath(); c.ellipse(r * 0.25, r * 0.35, r * 1.1, r * q * 1.1, t, 0, 7); c.fill(); const g = c.createRadialGradient(-r * 0.3, -r * 0.4, 0, 0, 0, r * 1.2); g.addColorStop(0, grey(v + 42, 0.95)); g.addColorStop(1, grey(v - 46, 0.95)); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, r, r * q, t, 0, 7); c.fill(); }); } });
+  // clouds: slow changes of tone, to break the repetition
+  const cloud = sheet((x, at) => { for (let i = 0; i < 900; i++) { const r = 24 + 90 * rnd() * rnd(), v = rnd() < 0.5 ? 60 : 196; at(rnd() * S, rnd() * S, r, c => { const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, grey(v, 0.16)); g.addColorStop(1, grey(v, 0)); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); }); } });
+  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), d = x.createImageData(S, S); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = grass[i]; d.data[i + 1] = earth[i]; d.data[i + 2] = cloud[i]; d.data[i + 3] = 255; } x.putImageData(d, 0, 0);
+  tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.NoColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; return tex;
+}
+// lays it over a matter that already has its colours. o.hill: the ground is not flat, the walls are rock; o.k: how strong; o.warp: how much the edges of the painting wander
+function over(THREE, m, o) {
+  o = o || {}; const t = make(THREE); m.onBeforeCompile = s => {
+    s.uniforms.rough = { value: t }; s.uniforms.roughK = { value: o.k == null ? 1 : o.k };
+    s.vertexShader = 'varying vec3 vGr; varying vec3 vGn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGr = (modelMatrix * vec4(position, 1.)).xyz; vGn = normalize(mat3(modelMatrix) * normal);');
+    s.fragmentShader = 'varying vec3 vGr; varying vec3 vGn; uniform sampler2D rough; uniform float roughK;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+      vec2 gp = vGr.xz; vec3 far = texture2D(rough, gp / 1130.).rgb, mid = texture2D(rough, gp / 367. + .3).rgb;
+      #ifdef USE_MAP
+        diffuseColor *= texture2D(map, vMapUv + (vec2(mid.b, far.b) - .5) * ${(o.warp || 0).toFixed(6)});
+      #endif`).replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 c = diffuseColor.rgb; float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b)), sat = (top - low) / max(.001, top);
+        float green = smoothstep(.02, .2, (c.g - max(c.r * .96, c.b)) / max(.001, top)) ; vec2 a = gp / 92., b = gp / 131. + .37; float e = .004;
+        float g0 = texture2D(rough, a).r, d0 = texture2D(rough, b).g; vec2 L = normalize(vec2(-.82, -.57)) * e;
+        float h = mix(d0, g0, green), h1 = mix(texture2D(rough, b - L).g, texture2D(rough, a - L).r, green);
+        ${o.hill ? `float wall = smoothstep(.82, .55, vGn.y); vec2 w = vec2(atan(vGn.z, vGn.x) * 60. + (abs(vGn.x) > abs(vGn.z) ? vGr.z : vGr.x), vGr.y * 1.3) / 120.; float r0 = texture2D(rough, w).g, r1 = texture2D(rough, w + vec2(0., e * 1.6)).g; h = mix(h, r0, wall); h1 = mix(h1, r1, wall);` : ''}
+        float k = (h - .5) * mix(.75, 1.05, green) + (h - h1) * 1.15 + (far.b - .5) * .55 + (mid.b - .5) * .35; c *= 1. + k * roughK * mix(.55, 1., smoothstep(.03, .25, sat));
+        c = mix(c, c * vec3(1.1, 1.02, .8), green * smoothstep(.45, .75, mid.b) * .5 * roughK); diffuseColor.rgb = c; }`);
+  }; m.customProgramCacheKey = () => 'ground' + JSON.stringify(o); return m;
+}
+return { over, grain };
 })();
 </script>
 <script>
@@ -7210,6 +7254,8 @@ const HX = 170, R0 = 390, STEP = 104, RISE = 82, TURNS = 2.55, A0 = 1.3, HALF = 
 const radius = s => R0 - STEP * s, height = (r, a) => {
   const w = ((a - A0) % TAU + TAU) % TAU / TAU, n = (R0 - r) / STEP - w; if (n < -HALF && w < 0.999) { const d = Math.min(1, (-HALF - n) / 0.8); return Math.max(0, (w) * RISE * (1 - d * d * (3 - 2 * d))); }
   const k = Math.max(0, Math.floor(n)), f = Math.max(0, n - k), e = f < HALF ? 0 : f > 1 - HALF ? 1 : (f - HALF) / (1 - 2 * HALF), v = RISE * (w + k + e * e * (3 - 2 * e)); return Math.min(UP, v); };
+// rounds the hill: every point takes the mean colour and the mean slope of the faces around it
+const smooth = g => { const P = g.attributes.position.array, K = g.attributes.color.array, at = new Map(), key = i => Math.round(P[i] * 20) + ',' + Math.round(P[i + 1] * 20) + ',' + Math.round(P[i + 2] * 20); g.computeVertexNormals(); const N = g.attributes.normal.array; for (let i = 0; i < P.length; i += 3) { const k = key(i); let q = at.get(k); if (!q) at.set(k, q = [0, 0, 0, 0, 0, 0, 0]); q[0] += N[i]; q[1] += N[i + 1]; q[2] += N[i + 2]; q[3] += K[i]; q[4] += K[i + 1]; q[5] += K[i + 2]; q[6]++; } for (let i = 0; i < P.length; i += 3) { const q = at.get(key(i)), l = Math.hypot(q[0], q[1], q[2]) || 1; for (let j = 0; j < 3; j++) { N[i + j] = q[j] / l; K[i + j] = q[3 + j] / q[6]; } } };
 const road = (r, a) => { const w = ((a - A0) % TAU + TAU) % TAU / TAU, n = (R0 - r) / STEP - w, f = n - Math.round(n), s = w + Math.round(n); return Math.abs(f) < HALF * 0.82 && s >= 0 && s <= TURNS; };
 {
   const NA = 220, NR = 92, RM = 620, p = [], c = [], C = new THREE.Color(), v = (i, j) => { const a = i / NA * TAU, r = RM * j / NR, h = height(r, a), q = r > 70 && h < UP ? 1 : 0; return [HX + r * Math.cos(a), h + (road(r, a) ? 0 : q * 5 * (rnd(i % NA, j) - 0.5)), r * Math.sin(a), r, a]; };
@@ -7217,8 +7263,8 @@ const road = (r, a) => { const w = ((a - A0) % TAU + TAU) % TAU / TAU, n = (R0 -
     if (road(r, t)) C.set(g > 0.5 ? '#8a6f52' : '#7e6449'); else if (top - low > 7) C.set(g > 0.6 ? '#6a6670' : g > 0.3 ? '#5b5863' : '#514c58'); else C.set(g > 0.5 ? '#3c5a41' : '#34503b');
     for (const q of [a, b, d]) { p.push(q[0], q[1], q[2]); c.push(C.r, C.g, C.b); } };
   for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const a = v(i, j), b = v(i + 1, j), d = v(i, j + 1), e = v(i + 1, j + 1); tri(a, b, e); tri(a, e, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, lit); m.castShadow = m.receiveShadow = true; scene.add(m);
-  const f = new THREE.Mesh(new THREE.CircleGeometry(6000, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#304a38' })); f.position.y = -1.5; f.receiveShadow = true; scene.add(f);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); smooth(g); const m = new THREE.Mesh(g, window.CMGR.over(THREE, new THREE.MeshLambertMaterial({ vertexColors: true }), { hill: 1, k: 1.15 })); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const f = new THREE.Mesh(new THREE.CircleGeometry(6000, 48).rotateX(-Math.PI / 2), window.CMGR.over(THREE, new THREE.MeshLambertMaterial({ color: '#304a38' }))); f.position.y = -1.5; f.receiveShadow = true; scene.add(f);
 }
 // a point of the road: 0 at the gate, TURNS at the top; before 0, the straight way out of the gate
 const WAY = 1.55, LEAD = 210, p3 = [0, 0, 0, 0];
@@ -7738,7 +7784,7 @@ function resize() {
 
 // ---------- the ground: the map painted flat, in nine sheets, sharp enough for the closest view; a small picture stands in until each is ready
 const GN = 3, GPX = 2048, sheets = [], phone = Math.min(screen.width, screen.height) < 600; let base = null, baseTex = null, GS = SPAN / GN;
-const plane = (x, y, w, tex, lift) => { const g = new THREE.PlaneGeometry(w, w); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex || null })); m.position.set(x + w / 2, lift || 0, y + w / 2); m.receiveShadow = true; scene.add(m); return m; };
+const plane = (x, y, w, tex, lift) => { const g = new THREE.PlaneGeometry(w, w); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, window.CMGR.over(THREE, new THREE.MeshLambertMaterial({ map: tex || null }), { warp: lift ? 0 : 0.004 })); m.position.set(x + w / 2, lift || 0, y + w / 2); m.receiveShadow = true; scene.add(m); return m; };
 const deep = plane(-9000, -9000, W.WORLD + 18000, null, -3), sea = plane(-9000, 0, W.WORLD + 18000, null, -2); sea.visible = false;      // sea: past the painted square, on a coast
 for (let i = 0; i < GN * GN; i++) { const m = plane(0, 0, 1, null); m.done = false; sheets.push(m); }
 // the painted square: the whole island, or the field of a campaign map and what lies round it
@@ -8107,7 +8153,54 @@ const SPOTS = [[17, 84], [23, 89], [29.5, 85], [35, 90], [43, 87], [51, 91.5], [
 // a patch of each land: centre, half width, half height
 const PATCH = [['demons', 60, 43, 34, 14], ['maudits', 46, 53, 13, 6], ['robots', 24, 52, 13, 6], ['neige', 17, 62, 23, 10], ['aliens', 47, 69, 12, 6], ['desert', 72, 66, 18, 8], ['dinos', 92, 66, 11, 10], ['jungle', 78, 83, 19, 9], ['plage', 50, 91, 19, 8], ['plaine', 20, 89, 24, 12]];
 
-function paint(cv, done, hard) {
+// The fine picture: the sculpted mountain and the sculpted things of each land, out of models/m-carte.js (game/tools/carte.js). Fetched the first time; the plain drawing stands in until then, or if it never comes.
+const SIGHT = ['ferme', 'moulin', 'batisseur', 'pont', 'conque', 'crabe', 'grotte', 'geant', 'temple', 'coeur', 'longcou', 'volcan', 'navire', 'caravane', 'cite', 'cratere', 'station', 'refuge', 'drakkar', 'pontbois', 'huttes', 'tours', 'usine', 'maisons', 'mausolee', 'porte', 'pontnoir', 'grandeforge', 'escalier', 'trone'];
+const GROW = { plaine: ['tree', 'fir', 'tree', 'bush', 'pine'], plage: ['palmier', 'palmier', 'bush', 'rocher'], jungle: ['palmier', 'tree', 'fougere', 'palmier', 'bush'], dinos: ['fougere', 'palmier', 'fougere', 'tree'], desert: ['cactus', 'mesa', 'cactus', 'rocher'], aliens: ['plante'], neige: ['sapin', 'sapin', 'pic', 'sapin'], robots: ['pylone', 'ferraille', 'ferraille'], maudits: ['mort', 'tombe', 'mort'], demons: ['spike', 'rocher3', 'spike'] };
+const TALL = { bush: 0.45, fougere: 0.5, rocher: 0.5, rocher3: 0.55, mesa: 1.15, pic: 1.6, tombe: 0.55, ferraille: 0.6, cactus: 0.8, pylone: 1.2, mort: 0.95, plante: 0.85, spike: 1.05 };
+let fine = null, asked = false; const again = [];
+function fetchFine(go) {
+  if (!(window.CMRICH || []).includes('carte')) return; again[0] = go; if (asked) return; asked = true;
+  const open = d => Promise.all([d.small, d.mount].map(u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }))).then(a => { fine = { at: d.at, small: a[0], mount: a[1] }; window.CMCARTE = null; if (again[0]) again[0](); }).catch(() => {});
+  if (window.CMCARTE) { open(window.CMCARTE); return; } const s = document.createElement('script'); s.onload = () => { if (window.CMCARTE) open(window.CMCARTE); }; s.src = (window.CMRICHAT || '') + 'm-carte.js'; document.head.append(s);
+}
+function paintFine(cv, done, hard) {
+  const w = cv.width, h = cv.height, c = cv.getContext('2d'), L = window.CMG.LANDS, X = v => v / 100 * w, Y = v => v / 100 * h, U = Math.min(w / 1600, h / 900), F = fine; c.imageSmoothingQuality = 'high'; c.lineJoin = c.lineCap = 'round';
+  const lin = (y0, y1, stops) => { const g = c.createLinearGradient(0, Y(y0), 0, Y(y1)); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; };
+  const blot = (x, y, rx, ry, col, a) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, col); g.addColorStop(0.55, col); g.addColorStop(1, clear(col)); c.globalAlpha = a; c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore(); };
+  const clear = col => { if (col[0] !== '#') return col.replace(/[\d.]+\)$/, '0)'); const n = parseInt(col.length === 4 ? col.slice(1).replace(/./g, '$&$&') : col.slice(1), 16); return 'rgba(' + [n >> 16, n >> 8 & 255, n & 255].join() + ',0)'; };
+  const put = (id, px, py, tall, flip) => { const a = F.at[id]; if (!a) return; const k = tall / Math.max(a[3], a[2] * 0.7); c.save(); c.translate(px, py); if (flip) c.scale(-1, 1); c.drawImage(F.small, a[0], a[1], a[2], a[3], -a[4] * k, -a[5] * k, a[2] * k, a[3] * k); c.restore(); };
+  // the sky, then the sculpted range and the mountain in front of it
+  c.fillStyle = lin(0, 42, ['#070810', '#171226', '#3a1b2e', '#8a3a30']); c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 110; i++) { c.globalAlpha = 0.25 + 0.5 * hsh(i, 1, 3); c.fillStyle = '#e9dcc8'; c.beginPath(); c.arc(hsh(i, 2, 1) * w, hsh(i, 3, 2) * h * 0.22, (0.6 + 0.6 * hsh(i, 4, 2)) * U, 0, TAU); c.fill(); } c.globalAlpha = 1;
+  blot(X(50), Y(9), 620 * U, 420 * U, 'rgba(255,96,32,1)', 0.16); blot(X(50), Y(7), 260 * U, 190 * U, 'rgba(255,170,80,1)', 0.3);
+  for (let i = 0; i < 34; i++) { const a = hsh(i, 5, 4), b = hsh(i, 6, 5), x = X(50 + (a - 0.5) * 104), y = Y(4 + 17 * b), n = 5; for (let k = 0; k < n; k++) blot(x + (k - 2) * (40 + 40 * b) * U, y + (hsh(i, k, 7) - 0.5) * 14 * U, (60 + 70 * b) * U, (9 + 9 * a) * U, i % 3 ? '#1a0f1d' : '#6a2c2c', 0.17); }
+  c.drawImage(F.mount, 0, 0, w, Y(46));
+  for (let i = 0; i < 12; i++) blot(X(50 + i * 1.5 + 2.4 * hsh(i, 8, 8)), Y(6.4 - i * 0.8), (30 + i * 17) * U, (17 + i * 6) * U, i % 2 ? '#2a1820' : '#8a3c2c', 0.2);
+  // the land: each country melts into the next
+  c.save(); const g = lin(37, 100, ['rgba(23,16,22,0)', '#211a20', '#2b2a2c', '#3a4838', '#42603a', '#3e5a34', '#31492b']); c.fillStyle = g; c.fillRect(0, Y(37), w, h); c.restore();
+  const shoreAt = x => 96.2 + 1.1 * Math.sin(x * 0.13) + 0.7 * Math.sin(x * 0.31 + 1) - Math.max(0, x - 78) * 0.17; const strip = (up, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(X(26), Y(101)); for (let x = 26; x <= 101; x += 0.5) c.lineTo(X(x), Y(shoreAt(x) + up + Math.pow(Math.max(0, 40 - x), 2) * 0.03)); c.lineTo(X(101), Y(101)); c.fill(); };
+  for (const q of PATCH) { const A = L[q[0]]; for (let k = 0; k < 110; k++) { const a = hsh(k, q[1], 10) * TAU, m = Math.sqrt(hsh(k, q[1], 11)), r = (70 + 60 * hsh(k, 1, 12)) * U, px = q[1] + Math.cos(a) * q[3] * m * 0.92, py = q[2] + Math.sin(a) * q[4] * m * 0.9; if (py < 42) continue; blot(X(px), Y(py), r, r * 0.3, k % 5 ? A.land : A.spots[k % 3], 0.3 + 0.45 * (1 - m)); } }
+  strip(-0.6, 'rgba(226,204,146,.5)'); strip(0, '#dcc48a'); strip(1.3, '#eaf4ee'); strip(1.6, '#3fa3b4'); strip(3, '#2f8ba2');
+  if (window.CMGR && window.CMGR.grain) { const t = window.CMGR.grain(), p = c.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix().scale(0.62 * U, 0.42 * U)); c.save(); c.beginPath(); c.rect(0, Y(42), w, h); c.clip(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.75; c.fillStyle = p; c.fillRect(0, Y(42), w, h); c.restore(); }
+  // seams of fire in the black lands
+  for (let k = 0; k < 26; k++) { const x = 30 + 62 * hsh(k, 3, 21), y = 42.5 + 9 * hsh(k, 4, 22); if (PATCH.some(q => q[0] !== 'demons' && Math.hypot((x + 1.5 - q[1]) / (q[3] + 5), (y - q[2]) / (q[4] + 3)) < 1) || hsh(k, 6, 25) < 0.35) continue; c.beginPath(); let px = X(x), py = Y(y); c.moveTo(px, py); for (let i = 0; i < 4; i++) { px += (10 + 14 * hsh(k, i, 23)) * U; py += (hsh(k, i, 24) - 0.35) * 15 * U; c.lineTo(px, py); } c.globalAlpha = 0.28; c.strokeStyle = '#ff5a18'; c.lineWidth = 6 * U; c.stroke(); c.globalAlpha = 0.9; c.strokeStyle = '#ff9a3c'; c.lineWidth = 1.5 * U; c.stroke(); } c.globalAlpha = 1;
+  // the road, laid on the ground like the roads of the game: gold as far as one has gone
+  const way = i => { const a = SPOTS[i], b = SPOTS[i + 1], mx = (a[0] + b[0]) / 2 + (hsh(i, 1, 17) - 0.5) * 3, my = (a[1] + b[1]) / 2 + (hsh(i, 2, 18) - 0.5) * 5; c.beginPath(); c.moveTo(X(a[0]), Y(a[1])); c.quadraticCurveTo(X(mx), Y(my), X(b[0]), Y(b[1])); };
+  for (const [wide, col] of [[19, 'rgba(20,14,12,.45)'], [14, '#6e5436'], [10.5, '#b8935c']]) for (let i = 0; i < SPOTS.length - 1; i++) { way(i); c.strokeStyle = col; c.lineWidth = wide * U; c.stroke(); }
+  for (let i = 0; i < SPOTS.length - 1; i++) { const on = i + 1 <= done; way(i); c.setLineDash(on ? [] : [2 * U, 11 * U]); if (on) { c.shadowColor = hard ? '#ff5a3c' : '#ffc14a'; c.shadowBlur = 9 * U; } c.strokeStyle = on ? (hard ? '#ff6a4c' : '#ffdf8a') : 'rgba(60,40,22,.75)'; c.lineWidth = (on ? 4.4 : 3.4) * U; c.stroke(); c.shadowBlur = 0; } c.setLineDash([]);
+  // all that stands, the far ones first
+  const things = [], size = y => U * (0.5 + (y - 40) / 60 * 0.62), far = (x, y, m) => SPOTS.every(s => Math.hypot((s[0] - x) * 1.78, (s[1] - y) * (y > s[1] ? 0.62 : 1)) > m), lane = (x, y) => SPOTS.every((a, i) => { const b = SPOTS[i + 1]; if (!b) return true; for (let t = 0; t <= 1; t += 0.2) if (Math.hypot((a[0] + (b[0] - a[0]) * t - x) * 1.78, (a[1] + (b[1] - a[1]) * t - y) * 1.5) < 3) return false; return true; });
+  PATCH.forEach((q, n) => { const G = GROW[q[0]]; for (let k = 0; k < (q[0] === 'demons' ? 90 : 80); k++) { const a = hsh(k, n, 14) * TAU, m = Math.sqrt(hsh(k, n, 15)) * 0.98, x = q[1] + Math.cos(a) * q[3] * m, y = q[2] + Math.sin(a) * q[4] * m, id = G[k % G.length]; if (y < 42.5 || y > shoreAt(x) - 0.8 || !far(x, y, 6.2) || !lane(x, y) || Math.hypot((x - 8) * 1.78, (y - 85) * 1.1) < 10) continue; things.push([y, x, id, 62 * (TALL[id] || 1) * (0.8 + 0.45 * hsh(k, n, 16)), k % 2]); } });
+  SIGHT.forEach((id, i) => { const s = SPOTS[i]; things.push([s[1] - 1.5, s[0], id, 104, 0, 1]); }); things.push([88, 8, 'keep', 210, 0, 1]);
+  things.sort((a, b) => a[0] - b[0]);
+  for (const [y, x, id, t, flip, big] of things) { const s = size(y), a = F.at[id]; if (!a) continue; const k = t * s / Math.max(a[3], a[2] * 0.7), r = a[2] * k * 0.5; blot(X(x) + r * 0.45, Y(y) + r * 0.08, r * 1.15, r * 0.42, 'rgba(8,8,18,1)', 0.38); if (id === 'keep') blot(X(x), Y(y - 9), 150 * U, 130 * U, 'rgba(255,190,90,1)', 0.16); put(id, X(x), Y(y), t * s, flip && !big); }
+  // haze of the distance, then darker at the top and at the foot, where the words are
+  c.fillStyle = lin(30, 62, ['rgba(110,44,40,0)', 'rgba(110,44,40,.24)', 'rgba(110,44,40,0)']); c.fillRect(0, Y(30), w, Y(32));
+  c.fillStyle = lin(0, 11, ['rgba(6,7,14,.72)', 'rgba(6,7,14,0)']); c.fillRect(0, 0, w, Y(11)); c.fillStyle = lin(93, 100, ['rgba(6,7,14,0)', 'rgba(6,7,14,.6)']); c.fillRect(0, Y(93), w, Y(8));
+}
+
+function paint(cv, done, hard, go) {
+  if (fine) { try { return paintFine(cv, done, hard); } catch (e) { console.error(e); } } else fetchFine(go);
   const w = cv.width, h = cv.height, c = cv.getContext('2d'), L = window.CMG.LANDS, X = v => v / 100 * w, Y = v => v / 100 * h, U = Math.min(w / 1600, h / 900);
   const tri = (x, y, r, t, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y - t); c.lineTo(x + r, y); c.closePath(); c.fill(); }, poly = (p, col) => { c.fillStyle = col; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(X(q[0]), Y(q[1])) : c.moveTo(X(q[0]), Y(q[1]))); c.closePath(); c.fill(); };
   const lin = (y0, y1, stops) => { const g = c.createLinearGradient(0, Y(y0), 0, Y(y1)); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }, glow = (x, y, r, col) => { const g = c.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * U); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(X(x), Y(y), r * U, 0, TAU); c.fill(); };
@@ -9080,7 +9173,7 @@ $('mSand').onclick = async () => {
 const camp = { hard: false, at: 0, drawn: '' };
 function campPic() {                                    // the picture is painted again only when its size or the road already done changes
   const m = $('cpMap'), q = Math.min(2, window.devicePixelRatio || 1), w = Math.round(m.clientWidth * q), h = Math.round(m.clientHeight * q), k = [w, h, meta.camp[camp.hard ? 1 : 0], camp.hard].join(); if (!w || k === camp.drawn) return; camp.drawn = k;
-  const c = $('cpPic'); c.width = w; c.height = h; window.CMC.paint(c, meta.camp[camp.hard ? 1 : 0], camp.hard);
+  const c = $('cpPic'); c.width = w; c.height = h; window.CMC.paint(c, meta.camp[camp.hard ? 1 : 0], camp.hard, () => { camp.drawn = ''; campPic(); });
 }
 function paintCamp() {
   const done = meta.camp[camp.hard ? 1 : 0], box = $('cpDots'); campPic();

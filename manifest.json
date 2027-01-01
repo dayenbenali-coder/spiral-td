@@ -1,8 +1,8 @@
 {
- "build": 30,
+ "build": 31,
  "shell": 1,
  "files": {
-  "index.html": "144a4e224cfa6efd7aa93f87f002acfcf31d126d300c41d21810dfb9e1ca4f68",
+  "index.html": "d47ffd37e643afb74c0c05db04b81760fbbf7da61ea35fdd3930d86394e2725f",
   "room.js": "71e86d020af0025acf70ac2e5b0d1703441c191a00a7896bed389b4d2416f627",
   "peerjs.min.js": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168",
   "m-araigneau.js": "cd9bc6f2cdb6f14e06cfacfc2c002f7e95c8bca88f3731163c440002c068d662",
@@ -35,6 +35,7 @@
   "m-cactus.js": "aed754046968b6cc75154956b927a9ea390e1572963da7bd57af7246c9459e49",
   "m-camp.js": "438a44fff718ee99c1e55df57a54cf29ec1b7603ee2f3afbf81281379a3e65f3",
   "m-caravane.js": "3a3c7ac5e9b55137d6b7ff51af511eea89534f151ffc9df4bf0965e74aaabaf9",
+  "m-carte.js": "7efc4288a866786e38de5857315e3c302aef5f02242d8a4c6e084846dd4f025d",
   "m-centaure.js": "c21ded0e7c71ce817a91bf59ee9e6bace3abfd57ec64dbc69ffab8ebdc3dd257",
   "m-cerbere.js": "3dd0f429b2a6c2245b1b625cb2ae8f958355b570de04a9c8cc8623425370a218",
   "m-chamane.js": "4bd5018bdb07fe0fe8d36b1e03bb8e97738785f530dbd6d10434c71fff3cf529",
