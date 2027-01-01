@@ -127,6 +127,8 @@ body.menu .hud,body.menu .console,body.menu #crew,body.menu #over,body.menu .pil
 #menu nav button{display:flex;align-items:baseline;justify-content:center;gap:12px;text-align:center;padding:12px 18px;font-size:21px;background:rgba(36,28,20,.82);border:1.5px solid #8a6330;border-radius:8px;color:#f3ead4}
 #menu nav button span{font-size:15px;font-weight:500;color:#cdb88f}
 #menu nav button:hover,#menu nav button:focus-visible{background:#8f2a1c;border-color:#e3a92f}#menu nav button:hover span,#menu nav button:focus-visible span{color:#f3ead4}
+#mGoBox{position:relative;display:grid}#mGoBox[hidden]{display:none}
+#menu nav #mOff{position:absolute;right:-13px;top:-13px;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#2a2018}#menu nav #mOff[hidden]{display:none}#mOff::before,#mOff::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:2px;margin:-1px 0 0 -6.5px;background:currentColor;transform:rotate(45deg)}#mOff::after{transform:rotate(-45deg)}#mOff:focus-visible,#mOff:hover{z-index:1}#menu nav #mOff:hover,#menu nav #mOff:focus-visible{background:#8f2a1c}
 #menu p{margin:0;color:#cdb88f;font-size:15px}
 .modes{display:grid;gap:10px;margin:12px 0 4px}.modes button{display:grid;gap:2px;text-align:left;padding:12px 16px}.modes b{font-size:20px}.modes span{font-weight:500}
 .room{display:grid;gap:10px;margin:8px 0}.room[hidden]{display:none}.room p{margin:0}.room .row{align-items:center}
@@ -271,7 +273,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   <div class="mbox" id="mMain">
     <h1>Spiral TD</h1>
     <nav>
-      <button id="mGo" hidden><b>Continuer</b><span></span></button>
+      <div id="mGoBox" hidden><button id="mGo" hidden><b>Continuer</b><span></span></button><button id="mOff" hidden></button></div>
       <button id="mCamp"><b>Campagne</b></button>
       <button id="mNew"><b>Nouvelle partie</b></button>
       <button id="mEnd"><b>Sans fin</b></button>
@@ -432,7 +434,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
     </article>
   </div>
   <div id="cpTop"><h2 id="cpHead">Campagne</h2><div class="row"><button id="cpN">Normale</button><button id="cpH">Pas le droit à l’erreur</button></div><p id="cpNote"></p></div>
-  <button id="cpClose" data-close>Fermer</button>
+  <button id="cpClose" data-close>Retour</button>
   <button id="cpLore">Histoire</button>
 </dialog>
 
@@ -2414,6 +2416,7 @@ function read(o, prev) {
     was.delete(id);
     const e = { id, t, d, o: own, w, mh, hp: mh * hp / 1295, sl: sl * 2, sf: sf / 35, bn: keep ? old.bn : 0, bt: keep ? old.bt : 0, bs: keep ? old.bs : -1, x: 0, y: 0, a: 0, vo: 0, out: 0, by: -1 };
     if (keep) e.vo = Math.max(-40, Math.min(40, old.d + old.vo - d));   // the picture glides to the host's position
+    if (keep) { e._a = old._a; if (old._pd != null) e._pd = d - (old.d - old._pd); }      // and goes on between two steps as it was
     posAt(d, _p, own); e.x = _p[0]; e.y = _p[1]; e.a = _p[2];
     S.enemies.push(e);
   }
@@ -7100,7 +7103,7 @@ return { tower: id => { const [a, t] = id.split('@'); return get('t', id, (t ===
 // A sculpted model walks by itself: every point knows which limb it belongs to and how much it follows, and the card that draws it swings the limbs. The stride of each copy travels in its colour.
 window.CMR = (() => {
 'use strict';
-const LIST = new Set(window.CMRICH || []), raw = {}, shines = [], asked = new Set(), ready = {}, wait = []; let THREE = null, env = null, shine = 0.5;
+const LIST = new Set(window.CMRICH || []), raw = {}, shines = [], asked = new Set(), ready = {}, wait = []; const GAIT = { h: 0, roll: 0, lean: 0 }; let THREE = null, env = null, shine = 0.5;
 const un64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 const inflate = async s => new Uint8Array(await new Response(new Blob([un64(s)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 const picture = (s, srgb) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new THREE.CanvasTexture(i); t.flipY = true; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; ok(t); }; i.onerror = no; i.src = 'data:image/webp;base64,' + s; });
@@ -7118,8 +7121,15 @@ const SWING = `
     #define STRIDE 0.
     #define PACE 0.
   #endif
-  vec2 swing() { int k = int(follow.x + 0.5); float a = (STRIDE + limbA[k].w) * 6.2831853; return vec2(limbB[k].x * sin(a), limbB[k].y * max(0., cos(a))) * PACE * follow.y; }
-  void limb(inout vec3 p) { int k = int(follow.x + 0.5); vec2 w = swing(); vec3 d = p - limbA[k].xyz; float c = cos(w.x), s = sin(w.x); p = limbA[k].xyz + vec3(c * d.x - s * d.y, s * d.x + c * d.y + w.y, d.z); }
+  // limbA: hinge, when in the stride. limbB: swing, share of the stride spent on the ground (0: an arm, that only swings), bend of the knee, height of the knee
+  vec2 swing() {
+    int k = int(follow.x + 0.5); float u = fract(STRIDE + limbA[k].w), on = limbB[k].y, a = limbB[k].x * cos(u * 6.2831853), b = 0.;
+    if (on > 0.) { if (u < on) { a = limbB[k].x * cos(3.14159265 * u / on); b = limbB[k].z * 0.16 * sin(3.14159265 * u / on); } else { float t = (u - on) / (1. - on); a = -limbB[k].x * cos(3.14159265 * t); b = limbB[k].z * pow(sin(3.14159265 * pow(t, 0.62)), 1.1); } }
+    return vec2(a, -b) * PACE * follow.y;
+  }
+  float shin(vec3 p) { int k = int(follow.x + 0.5); float r = max(0.01, (limbA[k].y - limbB[k].w) * 0.35); return limbB[k].y > 0. ? smoothstep(limbB[k].w + r, limbB[k].w - r, p.y) : 0.; }
+  vec2 spin(vec2 d, float a) { float c = cos(a), s = sin(a); return vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
+  void limb(inout vec3 p) { int k = int(follow.x + 0.5); vec2 w = swing(); vec2 q = vec2(limbA[k].x, limbB[k].w); p.xy = q + spin(p.xy - q, w.y * shin(p)); p.xy = limbA[k].xy + spin(p.xy - limbA[k].xy, w.x); }
 #endif
 `;
 // the sky and the ground that shine on metal and wet skin: a small painted room, blurred once for all
@@ -7130,14 +7140,14 @@ function room(gl) {
   const P = new THREE.PMREMGenerator(gl); env = P.fromScene(s, 0.03).texture; P.dispose(); return env;
 }
 function matter(D, t) {
-  const set = { limbA: { value: [] }, limbB: { value: [] } }; for (let i = 0; i < 8; i++) { const l = D.limbs[i] || [0, 0, 0, 0, 0, 0]; set.limbA.value.push(new THREE.Vector4(l[0], l[1], l[2], l[4])); set.limbB.value.push(new THREE.Vector4(l[3], l[5], 0, 0)); }
-  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n { float a = swing().x, c = cos(a), q = sin(a); objectNormal = vec3(c * objectNormal.x - q * objectNormal.y, q * objectNormal.x + c * objectNormal.y, objectNormal.z); }\n#endif'); };
+  const set = { limbA: { value: [] }, limbB: { value: [] } }; for (let i = 0; i < 8; i++) { const l = D.limbs[i] || [0, 0, 0, 0, 0, 0, 0, 0]; set.limbA.value.push(new THREE.Vector4(l[0], l[1], l[2], l[4])); set.limbB.value.push(new THREE.Vector4(l[3], l[5], l[6], l[7])); }
+  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n { vec2 w = swing(); objectNormal.xy = spin(objectNormal.xy, w.x + w.y * shin(position)); }\n#endif'); };
   const make = shine => { const m = new THREE.MeshStandardMaterial({ map: t[0], normalMap: t[1], roughnessMap: t[2], metalnessMap: t[2], roughness: 1, metalness: 1, envMap: env, envMapIntensity: shine });
   m.onBeforeCompile = s => { walk(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * texture2D( roughnessMap, vRoughnessMapUv ).r;')
     .replace('#include <opaque_fragment>', `{ float edge = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); outgoingLight += diffuseColor.rgb * vec3(.95, 1., 1.15) * edge * (.35 + .65 * saturate(dot(normal, up) + .3)) * 1.4 * envMapIntensity; }\n#include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'rich'; return m; }, d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = walk; d.customProgramCacheKey = () => 'rich-shadow'; return [make(shine), make(0.14), d];
 }
-async function build(id) { const D = raw[id]; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, lods: D.lods.map((l, i) => mesh(l, b[i])), mat, shade }; delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
+async function build(id) { const D = raw[id]; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, lods: D.lods.map((l, i) => mesh(l, b[i])), mat, shade }; delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
 return {
   start(T, gl) { THREE = T; room(gl); for (const id in raw) build(id); },
   add(id, D) { raw[id] = D; if (THREE) build(id); },
@@ -7145,6 +7155,8 @@ return {
   light(v) { shine = v; for (const m of shines) m.envMapIntensity = v; },      // how much of the sky shines on them: less by night. `dusk` is the matter for the home screen
   // asks for a model; comes back at once, and when() is told later
   ask(id) { if (!LIST.has(id) || asked.has(id)) return; asked.add(id); const s = document.createElement('script'); s.src = (window.CMRICHAT || '') + 'm-' + id + '.js'; s.onerror = () => { s.remove(); if (!s.again) setTimeout(() => asked.delete(id), 20000); }; document.head.append(s); },
+  // what the whole body does at this point of the stride: lowest when a foot carries it, up between two steps, leaning forward, swaying from one leg to the other
+  gait(R, u, k) { const a = (u - R.on / 2) * Math.PI * 2; GAIT.h = k * R.hop * (0.5 - 0.5 * Math.cos(a * 2)); GAIT.roll = k * 0.04 * Math.cos(a); GAIT.lean = k * R.lean; return GAIT; },
   // n copies drawn together. walk(i, stride from 0 to 1, how much it moves)
   mesh(R, lod, n) { const m = new THREE.InstancedMesh(R.lods[lod], R.mat, n); m.customDepthMaterial = R.shade; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.walk = (i, u, k) => { const a = m.instanceColor.array; a[i * 3] = u - Math.floor(u); a[i * 3 + 1] = k; }; return m; }
 };
@@ -7235,11 +7247,12 @@ const horde = []; for (let i = 0; i < 37; i++) { if (i === 3) horde.push({ id: '
   const gap = (ROAD - need) / horde.length; let d = 0; horde.forEach((e, i) => { d -= e.front; e.d = d; d -= e.back + gap * (0.7 + 0.6 * rnd(i, 32)); }); const k = (ROAD + d) / horde.length; horde.forEach((e, i) => { e.d -= k * i; });      // the first one leads; what the uneven gaps left over is shared out
   const l = horde.find(e => e.lord).d; for (const e of horde) e.d += 95 - l;      // when the game opens, the lord has just come out of the fire
 }
+const lean = new THREE.Matrix4();
 function march(e, t) {
   const d = ((e.d + PACE * t) % ROAD + ROAD) % ROAD, c = e.c; onRoad(along(d), e.side); const size = e.s * Math.max(0.01, Math.min(1, d / (e.lord ? 70 : 28), (ROAD - d) / (e.lord ? 70 : 32)));
   if (!e.m) { const R = window.CMR.get(e.id); if (R) { e.m = window.CMR.mesh(R, 1, 1); e.R = R; e.m.material = R.dusk; e.m.setMatrixAt(0, new THREE.Matrix4()); e.m.castShadow = true; e.o.clear(); e.o.add(e.m); } }      // the sculpted model takes the place of the plain one as soon as it is there
   e.o.position.set(p3[0], p3[1], p3[2]); e.o.rotation.y = p3[3]; e.o.scale.setScalar(size);
-  if (e.m) { const u = d / (e.R.stride * e.s || 1); e.m.walk(0, u, 1); e.m.instanceColor.needsUpdate = true; e.m.position.y = 0.5 * Math.abs(Math.sin(u * TAU)); e.m.rotation.x = 0.045 * Math.sin(u * TAU); return; }
+  if (e.m) { const u = d / (e.R.stride * e.s || 1), g = window.CMR.gait(e.R, u, 1); e.m.walk(0, u, 1); e.m.instanceColor.needsUpdate = true; lean.makeTranslation(0, g.h, 0); lean.elements[4] = g.lean; e.m.rotation.x = g.roll; e.m.setMatrixAt(0, lean); e.m.instanceMatrix.needsUpdate = true; return; }
   if (c.step) {      // a foot on the ground stays where it is while the body goes by, then swings forward
     const u = d / (4 * c.step * e.s), w = Math.sin(u * TAU); for (const { m, l } of e.limbs) { const f = (u + l.half) % 1, q = (f - 0.5) * 2; m.position.x = l.at[0] + (f < 0.5 ? c.step * (1 - 4 * f) : c.step * (2 * q * q * (3 - 2 * q) - 1)); m.position.y = l.at[1] + (f < 0.5 ? 0 : c.lift * Math.sin(q * Math.PI)); }
     e.top.position.y = c.lift * 0.45 * Math.abs(w); e.top.rotation.x = (e.id === 'loup' ? 0.03 : 0.07) * w;
@@ -7762,15 +7775,18 @@ class Pool {
   }
   end() { for (const a of this.p) { a.m.count = this.n; a.m.visible = this.n > 0; if (this.n) { a.m.instanceMatrix.needsUpdate = true; if (a.m.instanceColor) a.m.instanceColor.needsUpdate = true; } } }
 }
+// The game takes 30 steps a second, the screen shows many more pictures: everything that moves is drawn between its last two steps, or it would jerk.
+let part = 1; const JUMP = 90, mix = (a, b) => a == null || Math.abs(b - a) > JUMP ? b : a + (b - a) * part;
+function note(S) { for (const e of S.enemies) e._pd = e.d; for (const s of S.shots) { s._px = s.x; s._py = s.y; } for (const s of S.seats) if (s) { s._px = s.wx; s._py = s.wy; } }
 // the same batch, for a sculpted model: one skin with its pictures, limbs that walk, and a mesh as fine as the eye can tell at this distance and as the chosen quality allows
 const CMR = window.CMR; CMR.start(THREE, gl);
 const fineness = () => { const px = cam.z * DPR, q = G.opt.quality; return q === 'low' ? 2 : px > (q === 'high' ? 1.7 : 3.4) ? 0 : px > (q === 'high' ? 0.5 : 0.9) ? 1 : 2; };
 class RichPool {
   constructor(R, cap) { this.R = R; this.n = 0; this.lod = -1; this.grow(cap); pools.push(this); }
   grow(cap) { const o = this.m, m = CMR.mesh(this.R, Math.max(0, this.lod), cap); this.cap = cap; m.castShadow = true; if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } scene.add(m); this.m = m; }
-  put(x, h, y, yaw, s, col, head, back, sy, tilt, stride, pace) {
+  put(x, h, y, yaw, s, col, head, back, sy, tilt, stride, pace, lean) {
     if (this.n >= this.cap) this.grow(this.cap * 2); const i = this.n++, c = Math.cos(yaw), n = Math.sin(yaw), tc = tilt ? Math.cos(tilt) : 1, ts = tilt ? Math.sin(tilt) : 0, e = this.m.instanceMatrix.array, o = i * 16;
-    e[o] = c * s * tc; e[o + 1] = ts * s; e[o + 2] = n * s * tc; e[o + 3] = 0; e[o + 4] = -c * ts * s; e[o + 5] = tc * s; e[o + 6] = -n * ts * s; e[o + 7] = 0; e[o + 8] = -n * s; e[o + 9] = 0; e[o + 10] = c * s; e[o + 11] = 0; e[o + 12] = x; e[o + 13] = h; e[o + 14] = y; e[o + 15] = 1; this.m.walk(i, stride || 0, pace == null ? 1 : pace);
+    e[o] = c * s * tc; e[o + 1] = ts * s; e[o + 2] = n * s * tc; e[o + 3] = 0; e[o + 4] = -c * ts * s; e[o + 5] = tc * s; e[o + 6] = -n * ts * s; e[o + 7] = 0; e[o + 8] = -n * s; e[o + 9] = 0; e[o + 10] = c * s; e[o + 11] = 0; e[o + 12] = x; e[o + 13] = h; e[o + 14] = y; e[o + 15] = 1; if (lean) { e[o + 4] += c * lean * s; e[o + 6] += n * lean * s; } this.m.walk(i, stride || 0, pace == null ? 1 : pace);
   }
   end() { const l = fineness(), m = this.m; if (l !== this.lod) { this.lod = l; m.geometry = this.R.lods[l]; } m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 }
@@ -7907,7 +7923,7 @@ const seen = new Map();                           // where each builder was draw
 // the home screen has a scene of its own, built the first time it is wanted
 let home3 = null, title = false;
 function drawTitle(dt) { if (!home3) { home3 = window.CMTITLE(THREE, gl, M, lit, bright); } frameNo++; groundStep(); G.S().ev.length = 0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, over.width, over.height); home3.draw(dt, cw, ch, G.reduced, G.opt.quality); }
-function draw(dt) {
+function draw(dt, between) { part = between == null ? 1 : between;
   if (staged !== W.key) stage();
   if (title) { drawTitle(dt); return; }
   const S = G.S(), si = G.mySeat(), seat = S.seats[si], top = C.top(S), live = G.live();
@@ -7933,9 +7949,10 @@ function draw(dt) {
   grow(S); drawKeep(S, dt);
   for (const p of foeP) p.n = 0;
   for (const e of S.enemies) {
-    let x = e.x, y = e.y, a = e.a; if (e.vo) { e.vo *= Math.pow(0.002, dt); if (Math.abs(e.vo) < 0.3) e.vo = 0; C.posAt(e.d + e.vo, q3, e.o); x = q3[0]; y = q3[1]; a = q3[2]; }
+    if (e.vo) { e.vo *= Math.pow(0.002, dt); if (Math.abs(e.vo) < 0.3) e.vo = 0; }
+    const at = mix(e._pd, e.d) + (e.vo || 0); C.posAt(at, q3, e.o); const x = q3[0], y = q3[1], a = q3[2];
     if (e._a == null) e._a = a; let da = (a - e._a) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; e._a += da * Math.min(1, dt * 9); e._x = x; e._y = y;      // they turn, they do not snap
-    const id = C.FOES[e.t].id, R = foeP[e.t].R; if (R && R.stride) { const k = FS(C.FOES[e.t]), u = (e.d + (e.vo || 0)) / (R.stride * k) + e.id * 0.37, a = u * TAU; foeP[e.t].put(x, G.reduced ? 0 : 0.5 * k * Math.abs(Math.sin(a)), y, e._a, k, null, null, 0, 0, G.reduced ? 0 : 0.045 * Math.sin(a), u, G.reduced ? 0.25 : 1); continue; }
+    const id = C.FOES[e.t].id, R = foeP[e.t].R; if (R && R.stride) { const k = FS(C.FOES[e.t]), u = at / (R.stride * k) + e.id * 0.37, g = CMR.gait(R, u, G.reduced ? 0.3 : 1); foeP[e.t].put(x, g.h * k, y, e._a, k, null, null, 0, 0, g.roll, u, G.reduced ? 0.6 : 1, g.lean); continue; }
     const w = timeS * 3 + e.id; const glide = FLOAT.has(id), g2 = S.paused || G.reduced ? 0 : 1, st = Math.sin(w * (C.FOES[e.t].boss ? 1.2 : 3)); foeP[e.t].put(x, g2 * (glide ? 3 + 2.4 * Math.sin(w) : WHEELS.has(id) ? 0 : Math.abs(st) * (C.FOES[e.t].boss ? 2.4 : 2)), y, e._a, FS(C.FOES[e.t]), null, null, 0, 0, g2 * (glide || WHEELS.has(id) ? 0.02 : 0.09) * st);
   }
   for (const p of foeP) p.end();
@@ -7949,7 +7966,7 @@ function draw(dt) {
   for (let k = 0; k <= top; k++) {
     const s = S.seats[k]; if (!s) continue; const f = W.FLAG[k];
     FLAGP.put(f[0], 0, f[1], G.reduced ? 0 : Math.sin(timeS * 2 + k) * 0.18, 1, SEATC[k]); if (inView(f[0], f[1])) labels.push([f[0], f[1], 92, s.name + (k === si ? ' (toi)' : s.on ? '' : ' (parti)'), 13]);
-    let b = seen.get(k); if (!b || Math.hypot(b[0] - s.wx, b[1] - s.wy) > 260) seen.set(k, b = [s.wx, s.wy, 0]); const g = 1 - Math.exp(-dt * 16); b[0] += (s.wx - b[0]) * g; b[1] += (s.wy - b[1]) * g; b[2] += -b[2] * g;
+    let b = seen.get(k); if (!b || Math.hypot(b[0] - s.wx, b[1] - s.wy) > 260) seen.set(k, b = [s.wx, s.wy, 0]); const g = 1 - Math.exp(-dt * 16); b[0] += (mix(s._px, s.wx) - b[0]) * g; b[1] += (mix(s._py, s.wy) - b[1]) * g; b[2] += -b[2] * g;
     manP.put(b[0], b[2] + (s.wd === 1 ? Math.abs(Math.sin(timeS * 13)) * 3 : 0), b[1], s.wa, 1.35, SEATC[k], s.wa, 0, 0, s.wd === 2 ? 0.16 * Math.sin(timeS * 15) : 0);
     if (k === si && ui.man) { at(manR, b[0], b[1], 21); if (s.mx >= 0) at(goR, s.mx, s.my, 9 + 3 * Math.sin(timeS * 9)); }
   }
@@ -7970,8 +7987,8 @@ function draw(dt) {
 
   for (const k in shotP) shotP[k].n = 0;
   for (const s of S.shots) {
-    const d = SHOT[C.TOWERS[s.k].id] || SHOT.garde, all = Math.hypot(s.tx - s.x0, s.ty - s.y0) || 1, p = Math.min(1, Math.hypot(s.x - s.x0, s.y - s.y0) / all), arc = d[0] === 'bomb' ? 95 : d[0] === 'rocket' ? 60 : d[0] === 'hammer' ? 30 : 6;
-    shotP[d[0]].put(s.x, d[1] * (s.tw && s.tw.l >= 5 ? 1.45 : s.tw && s.tw.l >= 3 ? 1.2 : 1) * (1 - p) + 8 * p + Math.sin(p * Math.PI) * arc, s.y, d[0] === 'hammer' ? timeS * 14 : Math.atan2(s.ty - s.y, s.tx - s.x), s.crit ? 1.35 : 1, null, null, 0, 0, d[0] === 'rocket' ? Math.cos(p * Math.PI) * 0.7 : 0);
+    const X = mix(s._px, s.x), Y = mix(s._py, s.y), d = SHOT[C.TOWERS[s.k].id] || SHOT.garde, all = Math.hypot(s.tx - s.x0, s.ty - s.y0) || 1, p = Math.min(1, Math.hypot(X - s.x0, Y - s.y0) / all), arc = d[0] === 'bomb' ? 95 : d[0] === 'rocket' ? 60 : d[0] === 'hammer' ? 30 : 6;
+    shotP[d[0]].put(X, d[1] * (s.tw && s.tw.l >= 5 ? 1.45 : s.tw && s.tw.l >= 3 ? 1.2 : 1) * (1 - p) + 8 * p + Math.sin(p * Math.PI) * arc, Y, d[0] === 'hammer' ? timeS * 14 : Math.atan2(s.ty - s.y, s.tx - s.x), s.crit ? 1.35 : 1, null, null, 0, 0, d[0] === 'rocket' ? Math.cos(p * Math.PI) * 0.7 : 0);
   }
   for (const k in shotP) shotP[k].end();
   gl.setClearColor(W.key ? CMG.landOf().far : PAL.sea, 1); gl.render(scene, eye); glass(S, dt, many, si, zd());
@@ -8040,7 +8057,7 @@ function portrait(kind, id, canvas, col, turn) {
 }
 cv.addEventListener('webglcontextlost', e => e.preventDefault());
 stage(); quality();
-return { d3: true, look: LOOK, title: on => { title = on; }, quality, cam, resize, theme, draw, addFx, ping, toWorld, toScreen, miniToWorld, plotAt, pickAt, goTo, focus, island, home, overview, whole: overview, panBy, zoomAt, portrait, pal: () => PAL, size: () => [cw, ch], dpr: () => DPR, info: () => gl.info.render };
+return { d3: true, look: LOOK, title: on => { title = on; }, quality, cam, resize, theme, draw, mark: note, addFx, ping, toWorld, toScreen, miniToWorld, plotAt, pickAt, goTo, focus, island, home, overview, whole: overview, panBy, zoomAt, portrait, pal: () => PAL, size: () => [cw, ch], dpr: () => DPR, info: () => gl.info.render };
 };
 </script>
 <script>
@@ -8967,7 +8984,8 @@ let inMenu = false, dropped = '';
 const going = () => live() && !untouched() && mySeat() >= 0;
 function paintMenu() {
   const g = going(), mate = others()[0], guest = net.role === 'guest';
-  show('mGo', g); $('mGo').firstChild.textContent = guest ? 'Rejoindre la partie' : 'Continuer'; $('mGo').lastChild.textContent = g ? S.sand ? 'Bac à sable' : (S.endless ? 'Sans fin, vague ' : S.camp ? 'Niveau ' + S.camp + ', vague ' : 'Vague ') + Math.max(1, S.wave) + (S.endless ? '' : ' / ' + C.lastOf(S)) : '';
+  show('mGoBox', g); show('mGo', g); show('mOff', g && !guest); { const t = S.sand ? 'Fermer le bac à sable' : 'Abandonner la partie'; if ($('mOff').title !== t) { $('mOff').title = t; $('mOff').setAttribute('aria-label', t); } }
+  $('mGo').firstChild.textContent = guest ? 'Rejoindre la partie' : 'Continuer'; $('mGo').lastChild.textContent = g ? S.sand ? 'Bac à sable' : (S.endless ? 'Sans fin, vague ' : S.camp ? 'Niveau ' + S.camp + ', vague ' : 'Vague ') + Math.max(1, S.wave) + (S.endless ? '' : ' / ' + C.lastOf(S)) : '';
   show('mCamp', !!V.d3);
   show('mDrop', g && net.role === 'host' && !S.sand);
   T('mNet', dropped && !g ? dropped : net.ro ? 'Tu peux regarder. Pour jouer, demande le rôle Éditeur sur cette page.' : mate ? 'En ligne avec ' + listing(others().map(o => C.cleanName(o.presence.nm))) + '.' : meta.endless ? 'Record sans fin : vague ' + meta.endless + '.' : DESK ? '' : 'Pour jouer à plusieurs, partage la page avec le rôle Éditeur.');
@@ -8997,6 +9015,8 @@ $('mDrop').onclick = async () => {
   if (!await ask('Abandonner la partie ?', 'Tu es à la vague ' + Math.max(1, S.wave) + '. La partie s’arrête pour de bon' + (others().length ? ', pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.', 'Abandonner')) return;
   if (going() && net.role === 'host') { const w = Math.max(1, S.wave); act({ o: 'Q' }); trackRun(); saveRun(); dropped = 'Partie abandonnée à la vague ' + w + '.'; } paintMenu(); $('mNew').focus();
 };
+// the small cross on Continuer: the sandbox has nothing to lose and closes at once, a real run asks first
+$('mOff').onclick = () => { if (!S.sand) { $('mDrop').onclick(); return; } if (net.role === 'host') { act({ o: 'Q' }); trackRun(); saveRun(); } paintMenu(); $('mSand').focus(); };
 $('nAuto').onclick = () => begin(true); $('nHand').onclick = () => begin(false);
 $('mGo').onclick = () => closeMenu(false); $('mNew').onclick = () => newGame(false); $('mEnd').onclick = () => newGame(true); $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); optGo(''); };
 $('mQuit').onclick = () => { saveRun(); if (net.role === 'host' && !others().length) S.paused = true; try { window.close(); } catch (e) {} T('mByeT', (going() ? 'Ta partie est enregistrée. ' : '') + 'Tu peux fermer la page.'); $('mMain').hidden = true; $('mBye').hidden = false; $('mBack').focus(); if (ac) ac.suspend(); };
@@ -9134,7 +9154,7 @@ function tick() {
   const now = performance.now(), ms = 1000 / C.TPS; let dt = now - lastTick, n = 0;
   lastTick = now; if (dt > 500) dt = 500;
   acc += dt * S.speed;
-  while (acc >= ms && n++ < 60) { C.step(S, net.role === 'host'); acc -= ms; }
+  while (acc >= ms && n++ < 60) { if (V.mark) V.mark(S); C.step(S, net.role === 'host'); acc -= ms; }      // the view notes where everyone stood, to draw what lies between two steps
   if (acc > ms * 3) acc = 0;
   trackRun();
   slow += dt;
@@ -9152,10 +9172,10 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (opt.cap && now - lastFrame < 1000 / opt.cap - 3) return;
   shown++; if (now - shownAt > 1000) { if (opt.fps) T('fps', Math.round(shown * 1000 / (now - shownAt)) + ' images/s'); shown = 0; shownAt = now; }
-  if (now - lastTick > 250) tick();                         // the worker clock failed or is slow: keep the game moving
+  tick();                                                   // at every picture; the worker clock only keeps the game moving behind a hidden page
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
   edgePan(dt); tipTick();
-  if (cv.width > 1 && V.size()[0] > 1) V.draw(dt);
+  if (cv.width > 1 && V.size()[0] > 1) V.draw(dt, Math.min(1, acc * C.TPS / 1000));
   if (hudDirty || now - lastHud > 150) { lastHud = now; hud(); }
 }
 document.addEventListener('visibilitychange', () => {

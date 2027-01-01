@@ -1,10 +1,10 @@
 {
- "build": 26,
+ "build": 27,
  "shell": 1,
  "files": {
-  "index.html": "87fb45985ebfe3bd8a7e7fd3c1afacf289329a17d21a0a0fb0cc6d5a02a08de6",
+  "index.html": "e8bd0c53c51f1d87b7ff8f7b3c5e0be4a1b2465d37e49995053fd158d42dd739",
   "room.js": "71e86d020af0025acf70ac2e5b0d1703441c191a00a7896bed389b4d2416f627",
   "peerjs.min.js": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168",
-  "m-gobelin.js": "9963b8b4648394d4b1627c44279ff1d44454a563cafd4b79f36f2cf79e5d53be"
+  "m-gobelin.js": "d7ceea6f71872ce4c6acd6943ca506ebac512caf5da87bf15e60518a4d216330"
  }
 }
