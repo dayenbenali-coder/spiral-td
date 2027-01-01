@@ -119,12 +119,12 @@ canvas.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .pill.big{border:2px solid var(--gold);font-size:20px;padding:10px 22px;top:18px}
 #fps{position:absolute;left:10px;top:8px;margin:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:2px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
 body.menu .hud,body.menu .console,body.menu #crew,body.menu #over,body.menu .pill{display:none}
-#menu{position:fixed;inset:0;z-index:10;display:flex;align-items:center;padding:4vh max(24px,7vw);overflow-y:auto;color:#f3ead4;background:linear-gradient(90deg,rgba(8,10,20,.82),rgba(8,10,20,.5) 32%,rgba(8,10,20,0) 58%)}
-#menu.plain{background:radial-gradient(60% 50% at 78% 104%,#e0702f,rgba(150,60,50,.55) 45%,transparent 75%),linear-gradient(#080d1a,#1d2140 55%,#5a3348)}
-.mbox{width:min(400px,100%);display:grid;gap:22px;margin:auto 0}
+#menu{position:fixed;inset:0;z-index:10;display:flex;align-items:center;padding:4vh max(24px,7vw);overflow-y:auto;color:#f3ead4;background:radial-gradient(520px 75% at 50% 50%,rgba(8,10,20,.62),rgba(8,10,20,.34) 55%,rgba(8,10,20,0))}
+#menu.plain{background:radial-gradient(70% 50% at 50% 104%,#e0702f,rgba(150,60,50,.55) 45%,transparent 75%),linear-gradient(#080d1a,#1d2140 55%,#5a3348)}
+.mbox{width:min(360px,100%);display:grid;gap:22px;margin:auto;text-align:center}
 #menu h1{font-size:clamp(44px,7vw,74px);line-height:.95;margin:0;text-wrap:balance}
 #menu nav{display:grid;gap:10px}
-#menu nav button{display:flex;align-items:baseline;justify-content:space-between;gap:14px;text-align:left;padding:12px 18px;font-size:21px;background:rgba(36,28,20,.82);border:1.5px solid #8a6330;border-radius:8px;color:#f3ead4}
+#menu nav button{display:flex;align-items:baseline;justify-content:center;gap:12px;text-align:center;padding:12px 18px;font-size:21px;background:rgba(36,28,20,.82);border:1.5px solid #8a6330;border-radius:8px;color:#f3ead4}
 #menu nav button span{font-size:15px;font-weight:500;color:#cdb88f}
 #menu nav button:hover,#menu nav button:focus-visible{background:#8f2a1c;border-color:#e3a92f}#menu nav button:hover span,#menu nav button:focus-visible span{color:#f3ead4}
 #menu p{margin:0;color:#cdb88f;font-size:15px}
@@ -267,12 +267,12 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
     <h1>Spiral TD</h1>
     <nav>
       <button id="mGo" hidden><b>Continuer</b><span></span></button>
-      <button id="mCamp"><b>Campagne</b><span></span></button>
-      <button id="mNew"><b>Nouvelle partie</b><span></span></button>
+      <button id="mCamp"><b>Campagne</b></button>
+      <button id="mNew"><b>Nouvelle partie</b></button>
       <button id="mEnd"><b>Sans fin</b></button>
       <button id="mDrop" hidden><b>Abandonner la partie</b></button>
       <button id="mTeam" hidden><b>Jouer avec des amis</b><span></span></button>
-      <button id="mTree"><b>Améliorations</b><span></span></button>
+      <button id="mTree"><b>Améliorations</b></button>
       <button id="mBook"><b>Bestiaire</b></button>
       <button id="mOpt"><b>Options</b></button>
       <button id="mQuit"><b>Quitter</b></button>
@@ -7153,7 +7153,7 @@ return { horde, draw(dt, w, h, still, quality) {
   for (let i = 0; i < NS; i++) { const u = (t * (0.05 + 0.05 * rnd(i, 41)) + rnd(i, 42)) % 1, a = rnd(i, 43) * TAU, r = 30 + 330 * u * rnd(i, 44); sp[i * 3] = GX + r * Math.cos(a) - 200 * u + 14 * Math.sin(t + i); sp[i * 3 + 1] = 30 + 560 * u; sp[i * 3 + 2] = GZ + r * Math.sin(a) * 0.6; } sg.attributes.position.needsUpdate = true; sparks.material.size = Math.max(2, h / 330);
   // the menu keeps the left: the hill stands in what is left of the screen; on a tall phone it stands behind the words
   const wide = w / h, a = 0.07 * Math.sin(t * 0.09), D = wide > 1.2 ? 1400 : 1400 * Math.min(1.7, 1.2 / wide); eye.aspect = wide; eye.position.set(HX + 60 + D * Math.sin(a), 285 + 10 * Math.sin(t * 0.13), D * Math.cos(a)); eye.lookAt(HX + 60, 122, 0);
-  if (wide > 1.2) eye.setViewOffset(w, h, -w * 0.17, 0, w, h); else eye.clearViewOffset(); eye.updateProjectionMatrix();
+  if (wide > 1.2) eye.setViewOffset(w, h, -w * 0.27, 0, w, h); else eye.clearViewOffset(); eye.updateProjectionMatrix();
   gl.setClearColor('#0a0f1c', 1); gl.render(scene, eye);
 } };
 };
@@ -8828,10 +8828,8 @@ const going = () => live() && !untouched() && mySeat() >= 0;
 function paintMenu() {
   const g = going(), mate = others()[0], guest = net.role === 'guest';
   show('mGo', g); $('mGo').firstChild.textContent = guest ? 'Rejoindre la partie' : 'Continuer'; $('mGo').lastChild.textContent = g ? (S.endless ? 'Sans fin, vague ' : S.camp ? 'Niveau ' + S.camp + ', vague ' : 'Vague ') + Math.max(1, S.wave) + (S.endless ? '' : ' / ' + C.lastOf(S)) : '';
-  show('mCamp', !!V.d3); $('mCamp').lastChild.textContent = meta.camp[0] ? meta.camp[0] + ' / ' + C.LEVELS.length : C.LEVELS.length + ' niveaux';
-  $('mNew').lastChild.textContent = C.LAST + ' vagues';
+  show('mCamp', !!V.d3);
   show('mDrop', g && net.role === 'host');
-  $('mTree').lastChild.textContent = gold(meta.pearls) + (meta.pearls > 1 ? ' runes' : ' rune');
   T('mNet', dropped && !g ? dropped : net.ro ? 'Tu peux regarder. Pour jouer, demande le rôle Éditeur sur cette page.' : mate ? 'En ligne avec ' + listing(others().map(o => C.cleanName(o.presence.nm))) + '.' : meta.endless ? 'Record sans fin : vague ' + meta.endless + '.' : DESK ? '' : 'Pour jouer à plusieurs, partage la page avec le rôle Éditeur.');
   if (DESK) { show('mTeam', true); $('mTeam').lastChild.textContent = net.room ? 'Salon ' + DESK.code : ''; paintRoom(); }
 }
