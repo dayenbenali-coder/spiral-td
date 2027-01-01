@@ -8290,7 +8290,7 @@ function closeMenu(home) {
   if (home) V.home(true); else { const s = S.seats[mySeat()]; if (s) V.goTo(s.wx, s.wy, 0.8, true); toMan(); } dirty();
 }
 let wantEndless = false;
-function newGame(endless) {                                 // the one question before a run: do the waves follow by themselves?
+function newGame(endless = false) {                         // the one question before a run: do the waves follow by themselves?
   wantEndless = endless; T('nHead', endless ? 'Sans fin' : 'Nouvelle partie'); T('nGoal', endless ? 'Les vagues ne s’arrêtent jamais. Jusqu’où tiendras-tu ?' : 'Repousse les ' + C.LAST + ' vagues pour gagner.');
   T('nText', going() ? 'La partie en cours (vague ' + Math.max(1, S.wave) + ') s’arrête' + (others().length ? ' pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.' : ''); show('nText', going());
   $('nAuto').classList.toggle('primary', opt.auto); $('nHand').classList.toggle('primary', !opt.auto); $('dNew').showModal(); (opt.auto ? $('nAuto') : $('nHand')).focus();
