@@ -198,10 +198,10 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
 .codex .book{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}.codex h3:first-child{margin-top:0}
 .beast{text-align:left;font:inherit;min-height:0;cursor:pointer}dialog button.beast{background:rgba(36,28,20,.72);border-color:#6f5024}.beast b,.beast span{display:block}dialog button.beast.sel,dialog button.beast:not(:disabled):hover{background:rgba(143,42,28,.5);border-color:#e3a92f}
 #kCard{position:sticky;top:0;background:rgba(12,12,22,.62);border:1.5px solid #8a6330;border-radius:8px;padding:12px 16px 16px;display:grid;gap:8px}
+#tip{position:fixed;z-index:30;width:max-content;max-width:min(340px,92vw);pointer-events:none;color:#f3ead4;background:linear-gradient(#151a2e,#1b1522 60%,#17120f);border:1.5px solid #8a6330;border-radius:8px;box-shadow:0 12px 34px rgba(0,0,0,.6);padding:10px 14px 12px;font-size:15px;line-height:1.3}#tip h3{font-size:24px;color:#f0c56a;margin:0}#tip p{margin:2px 0 8px;color:#cdb88f}#tip dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:0;border-top:1px solid #6f5024;padding-top:8px}#tip dt{color:#cdb88f}#tip dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}#tip .lk{margin:8px 0 0;color:#f0c56a}
 #kPic{width:100%;height:auto;aspect-ratio:1;border:1.5px solid #6f5024;border-radius:6px;background:radial-gradient(70% 34% at 50% 88%,rgba(224,112,47,.55),transparent),linear-gradient(#121b33,#33284b 55%,#7a3d4c 82%,#2a1a22)}
 #kCard h3{font-size:30px;margin:2px 0 0}#kTitle{color:#cdb88f;font-weight:700;margin-top:-6px}#kTitle:empty{display:none}#kLore{font-size:16.5px;line-height:1.45}
 #kStats{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;padding:8px 0;border-block:1.5px solid #6f5024;font-size:15px}#kStats:empty{display:none}#kStats dt{color:#cdb88f}#kStats dd{margin:0;font-weight:700}
-.tale{display:grid;gap:16px;max-width:66ch;margin:0 auto;font-size:18px;line-height:1.55;padding:4px 0 10px}.tale h3{font-size:27px;margin:0 0 4px}.tale .last{color:#f0c56a;font-family:"Grenze Gotisch",Georgia,serif;font-size:26px;line-height:1.25;text-align:center;margin-top:6px}#dLore{width:min(800px,94vw)}
 @media (max-width:940px){.codex{grid-template-columns:minmax(0,1fr)}#kCard{order:-1;grid-template-columns:120px minmax(0,1fr);max-height:46vh;overflow-y:auto;z-index:1;background:#151424}#kPic{grid-row:1/4;align-self:start}#kLore{grid-column:1/-1}#kCard h3{font-size:24px}}
 @media (max-width:1400px){.hud h1{display:none}}
 @media (max-width:1180px){
@@ -258,7 +258,6 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
       <button id="mTeam" hidden><b>Jouer avec des amis</b><span></span></button>
       <button id="mTree"><b>Améliorations</b><span></span></button>
       <button id="mBook"><b>Bestiaire</b></button>
-      <button id="mLore"><b>L’histoire</b></button>
       <button id="mOpt"><b>Options</b></button>
       <button id="mQuit"><b>Quitter</b></button>
     </nav>
@@ -406,10 +405,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   </div>
 </dialog>
 
-<dialog id="dLore">
-  <div class="dhead"><h2>L’histoire</h2><button data-close>Fermer</button></div>
-  <div id="lBody" class="tale"></div>
-</dialog>
+<div id="tip" role="tooltip" hidden></div>
 
 <dialog id="dAsk" class="small">
   <h2 id="aTitle" style="font-size:30px"></h2>
@@ -916,6 +912,7 @@ return { BOSSES, bossFor, drawBoss };
 <script>
 // ===== The story of the world, and what is told of each creature. Words only: nothing here changes the rules. =====
 window.CML = {
+  // the story has no page in the game any more: it stays here as the reference every new text must agree with
   story: [
     ['La Première Flamme', 'Au cœur du Valtour brûle la Première Flamme. Tous les feux du monde en descendent : les forges des nains, les lanternes des elfes, l’âtre de la plus petite ferme des hommes. Si elle s’éteint, aucun ne se rallumera.'],
     ['La route qui tourne', 'Pour la protéger, les trois peuples ont bâti une citadelle, puis une route enroulée autour d’elle. Un serment est gravé sous ses pavés : qui veut la Flamme doit marcher jusqu’au bout, sans jamais couper. « Un mur s’escalade, disaient les anciens. Un chemin, non. »'],
@@ -1405,7 +1402,6 @@ function citadel(c, P, x, y) {
 const GATEA = W.POOLS.map((p, k) => { const n = W.INLETS[k] || W.INLETS[0]; return Math.atan2(n.Y[6] - n.Y[0], n.X[6] - n.X[0]); });
 function centreTop(c, P, Q, L) {
   for (const a of BRAZ) torch(c, P, CX + Math.cos(a) * 52.5, CY + Math.sin(a) * 52.5, 1.9);
-  citadel(c, P, CX, CY);
   W.POOLS.forEach((p, k) => { glow(c, Q, p[0], p[1], 90); gateTop(c, P, p[0], p[1], GATEA[k]); });
   crag(c, P, Q, NE[0], NE[1], 96, 2.2); crag(c, P, Q, SW[0], SW[1], 84, 4.1);
 }
@@ -1540,7 +1536,7 @@ function shore(k) { const L = lay(k), a = []; for (let i = 0; i < N; i++) a.push
 
 // for the 3D view: flat = true leaves out everything that stands, and things() says what stands where
 const things = () => ({ tall: lay(CENTER).tall, gates: W.POOLS.map((p, k) => [p[0], p[1], GATEA[k]]), torches: BRAZ.map(a => [CX + Math.cos(a) * 52.5, CY + Math.sin(a) * 52.5]), crags: [NE, SW], flora: k => FLORA[k][1] });
-const api = { island, sea, live, shore, things, flat: false };
+const api = { citadel, island, sea, live, shore, things, flat: false };
 api.firs = firs; return api;
 })();
 </script>
@@ -1651,6 +1647,8 @@ const cleanName = s => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<
 const NOSEAT = { m: mods(NODES.map(() => 0), 0) };
 
 // ---------- state
+// the squares that touch the citadel: it stands on them, nobody builds there. They keep their numbers, so a run saved before this still opens, with whatever stood there
+const kept = p => Math.max(Math.abs(PLOTS[p].x - W.CX), Math.abs(PLOTS[p].y - W.CY)) < 80;
 const MAP = 6;                                // changes with the map: towers of an older map would land anywhere
 const PH = ['port', 'prep', 'wave', 'over'];
 function newState() {
@@ -1945,7 +1943,7 @@ function applyCmd(S, si, c) {
       if (S.phase !== 'prep' && !(S.phase === 'wave' && S.si >= S.spawn.length && S.enemies.length < EARLY_MAX)) return false;
       launch(S); return true;
     case 'b':
-      if (!live || !int(c.p, 0, PLOTS.length - 1) || !int(c.t, 0, TOWERS.length - 1) || S.tmap[c.p] || !me.m.unlock[c.t] || S.towers.length >= TOWERS_MAX) return false;
+      if (!live || !int(c.p, 0, PLOTS.length - 1) || !int(c.t, 0, TOWERS.length - 1) || S.tmap[c.p] || kept(c.p) || !me.m.unlock[c.t] || S.towers.length >= TOWERS_MAX) return false;
       cost = price(c.t, 1, me.m);
       if (me.gold < cost) return false;
       me.gold -= cost; S.towers.push({ p: c.p, t: c.t, l: 1, s: si, cd: 0, g: 0, ang: -Math.PI / 2, kick: 0, b: SITE });          // a site, until the builder gets there
@@ -2061,7 +2059,7 @@ function decode(o, prev) {
   return S;
 }
 
-return { fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
+return { kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
   posAt, hpBase, goldBase, pearlsFor, starsFor, spawnList, waveName, nodeCost, nodeOpen, mods, price, worth, packLv, cleanLv, cleanName,
   newState, top, seatSync, refresh, startRun, launch, spawnFoe, step, applyCmd, encode, decode };
 })();
@@ -6943,6 +6941,7 @@ function draw(dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ground(x0, y0, x1, y1, zd, ox, oy);
   world();
   if (!lod && !G.reduced && CMD.live) { ctx.save(); try { CMD.live(ctx, PAL, x0, y0, x1, y1, timeS); } catch (e) { oops(e); } ctx.restore(); world(); }   // glints and fires that move
+  { const k = Math.max(0, Math.min(1, S.lives / (S.livesMax || 1))) * (S.towers.some(t => C.kept(t.p)) ? 1.2 : 2.5); if (k > 0.01) { ctx.save(); ctx.translate(W.CX, W.CY); ctx.scale(k, k); try { CMD.citadel(ctx, PAL, 0, 0); } catch (e) { oops(e); } ctx.restore(); } }      // as big as the lives that are left
   ctx.lineCap = 'butt';
   for (let k = top + 1; k < W.ZONES; k++) {         // the stretch of the outer turn no raider uses yet
     if (W.CELL * cam.z > 170) labels.push([MID[k][0], MID[k][1], 'Place libre', '#fff6dc', 15]);
@@ -6969,11 +6968,11 @@ function draw(dt) {
   const hov = ui.hover >= 0 ? C.PLOTS[ui.hover] : null, sel = ui.sel >= 0 ? S.tmap[ui.sel] : null;
   if (ui.tool >= 0 && live && !lod) {               // the free spots, while a tower is in hand
     ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;
-    for (let i = 0; i < C.PLOTS.length; i++) { const p = C.PLOTS[i]; if (!S.tmap[i] && inView(p.x, p.y)) ctx.strokeRect(p.x - 24, p.y - 24, 48, 48); }
+    for (let i = 0; i < C.PLOTS.length; i++) { const p = C.PLOTS[i]; if (!S.tmap[i] && !C.kept(i) && inView(p.x, p.y)) ctx.strokeRect(p.x - 24, p.y - 24, 48, 48); }
   }
   if (sel) rangeRing(sel.x, sel.y, sel.rng);
   if (hov && !S.tmap[ui.hover] && ui.tool >= 0 && seat) {
-    const TT = C.TOWERS[ui.tool], poor = seat.gold < C.price(ui.tool, 1, seat.m) || !live;
+    const TT = C.TOWERS[ui.tool], poor = seat.gold < C.price(ui.tool, 1, seat.m) || !live || C.kept(ui.hover);
     rangeRing(hov.x, hov.y, TT.range * (TT.aura ? 1 : seat.m.range), poor);
     ctx.save(); ctx.globalAlpha = 0.6; ctx.translate(hov.x, hov.y);
     try { CMT.drawTower(ctx, PAL, ui.tool, 1, SEATC[si], -Math.PI / 2, 0, timeS); } catch (err) { oops(err); }
@@ -7218,6 +7217,7 @@ const GATES = CMD.things().gates, tongueP = P1('tongue', 60);
     let key = S.towers.length; for (const t of S.towers) key = (key * 31 + t.p) | 0; if (key === was) return; was = key;
     for (const p of wood) p.n = 0;
     for (const o of T.tall) {
+      if (Math.hypot(o.x - W.CX, o.y - W.CY) < 112 + o.r) continue;
       let cut = false; for (const t of S.towers) if (Math.abs(t.x - o.x) < 26 + o.r * 0.7 && Math.abs(t.y - o.y) < 26 + o.r * 0.7) { cut = true; break; } if (cut) continue;
       const a = hs(o.x, o.y) * TAU;
     if (o.t === 'P') kinds.palm.put(o.x, 0, o.y, a, o.r * 1.15); else if (o.t === 'T') kinds.bloom.put(o.x, 0, o.y, a, o.r * 1.15, T.flora(W.zoneAt(o.x, o.y))); else if (o.t === 'J') kinds.tree.put(o.x, 0, o.y, a, o.r); else if (o.t === 'B' || o.t === 'F') kinds.bush.put(o.x, 0, o.y, a, o.r); else kinds.rock.put(o.x, 0, o.y, a, o.r); }
@@ -7229,11 +7229,17 @@ const GATES = CMD.things().gates, tongueP = P1('tongue', 60);
   const bank = (d, o) => { W.posAt(d, q3, o); for (const s of [-1, 1]) { const w = W.CHAN / 2 + 5 + 2 * hs(d, s), x = q3[0] - Math.sin(q3[2]) * s * w, y = q3[1] + Math.cos(q3[2]) * s * w; if (mouth(x, y) || Math.hypot(x - W.CX, y - W.CY) < W.COVE + 12 || Math.hypot(x - W.CX, y - W.CY) > W.coast(Math.atan2(y - W.CY, x - W.CX)) - 8 || near(W.PX, W.PY, x, y) || W.INLETS.some(n => near(n.X, n.Y, x, y))) continue; kinds.kerb.put(x, 0, y, q3[2] + (hs(d, 3) - 0.5) * 0.5, 6 + 3.4 * hs(d, s + 5)); } };
   for (let d = W.SPAWN[W.ZONES - 1]; d < W.PATH_L - 60; d += 15) bank(d); for (let k = 0; k < W.ZONES - 1; k++) for (let d = W.SPAWN[k]; d < W.ENTRY[k]; d += 15) bank(d, k);
   // the gates of fire, spikes of burnt rock round them, the citadel, the peaks and the forest
-  const gate = P1('portal', 4), spike = P1('spike', 40), tor = P1('torch', 4), hoard = P1('keep', 1), crag = P1('crag', 2);
+  const gate = P1('portal', 4), spike = P1('spike', 40), tor = P1('torch', 4), crag = P1('crag', 2);
   T.gates.forEach((p, k) => { gate.put(p[0], 0, p[1], p[2], 1.3); for (let i = 0; i < 9; i++) { const a = p[2] + 0.75 + i * (TAU - 1.5) / 8, r = 92 + 26 * hs(i, k); spike.put(p[0] + r * Math.cos(a), 0, p[1] + r * Math.sin(a), i * 1.7, 0.7 + 0.6 * hs(k, i)); } });
-  T.torches.forEach(p => tor.put(p[0], 0, p[1], 0, 1.2)); hoard.put(W.CX, 0, W.CY, 0, 1); T.crags.forEach((p, i) => crag.put(p[0], 0, p[1], i * 2.2, 1));
+  T.torches.forEach(p => tor.put(p[0], 0, p[1], 0, 1.2)); T.crags.forEach((p, i) => crag.put(p[0], 0, p[1], i * 2.2, 1));
   plant();
-  keep.push(gate, spike, tor, hoard, crag, kinds.kerb); for (const p of keep) p.end();
+  keep.push(gate, spike, tor, crag, kinds.kerb); for (const p of keep) p.end();
+}
+// the citadel: as big as the lives that are left, down to nothing. Smaller in a run from before its squares were reserved, so that it does not swallow the towers there
+const hoard = new Pool(M.other('keep'), 1); let castle = -1;
+function drawKeep(S, dt) {
+  const want = Math.max(0, Math.min(1, S.lives / (S.livesMax || 1))) * (S.towers.some(t => C.kept(t.p)) ? 1.2 : 2.5); castle = castle < 0 || G.reduced ? want : Math.abs(want - castle) < 0.002 ? want : castle + (want - castle) * Math.min(1, dt * 4);
+  hoard.n = 0; if (castle > 0.01) hoard.put(W.CX, 0, W.CY, 0, castle); hoard.end();
 }
 // flags: a pole and a cloth for each player
 const FLAGP = new Pool({ body: new THREE.CylinderGeometry(1.4, 1.8, 78, 6).translate(0, 39, 0), team: (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 76, 0, 0, 50, 0, 42, 63, 0], 3)); g.computeVertexNormals(); return g; })() }, 4);
@@ -7308,7 +7314,7 @@ function draw(dt) {
   }
   for (const p of towerP) p.end(); siteP.end(); giltP.end(); twins.count = tw; twins.visible = tw > 0; twins.instanceMatrix.needsUpdate = true; twins.material.opacity = 0.7 + 0.3 * Math.sin(timeS * 6);
 
-  grow(S);
+  grow(S); drawKeep(S, dt);
   for (const p of foeP) p.n = 0;
   for (const e of S.enemies) {
     let x = e.x, y = e.y, a = e.a; if (e.vo) { e.vo *= Math.pow(0.002, dt); if (Math.abs(e.vo) < 0.3) e.vo = 0; C.posAt(e.d + e.vo, q3, e.o); x = q3[0]; y = q3[1]; a = q3[2]; }
@@ -7337,9 +7343,9 @@ function draw(dt) {
   if (sel) { reach(sel.x, sel.y, sel.rng); at(selR, sel.x, sel.y, 29); }
   let n = 0;
   if (ui.tool >= 0 && live) {
-    for (let i = 0; i < C.PLOTS.length; i++) { const p = C.PLOTS[i]; if (!S.tmap[i]) spots.setMatrixAt(n++, m4.makeTranslation(p.x, 1.2, p.y)); }
+    for (let i = 0; i < C.PLOTS.length; i++) { const p = C.PLOTS[i]; if (!S.tmap[i] && !C.kept(i)) spots.setMatrixAt(n++, m4.makeTranslation(p.x, 1.2, p.y)); }
     if (seat && !ui.touch && ui.px) {                 // the tower in hand jumps from square to square: green where it can stand, red where it cannot
-      const free = hov && !S.tmap[ui.hover], T = C.TOWERS[ui.tool], ok = free && seat.gold >= C.price(ui.tool, 1, seat.m), x = (Math.floor(ui.px / W.SQ) + 0.5) * W.SQ, y = (Math.floor(ui.py / W.SQ) + 0.5) * W.SQ;
+      const free = hov && !S.tmap[ui.hover] && !C.kept(ui.hover), T = C.TOWERS[ui.tool], ok = free && seat.gold >= C.price(ui.tool, 1, seat.m), x = (Math.floor(ui.px / W.SQ) + 0.5) * W.SQ, y = (Math.floor(ui.py / W.SQ) + 0.5) * W.SQ;
       ghostAt(ui.tool, x, y, ok); at(squF, x, y, 1, ok ? '#58e070' : '#ff4a38'); squF.position.y = 1.8; reach(x, y, T.range * (T.aura ? 1 : seat.m.range), !ok);
     }
   } else if (hov && S.tmap[ui.hover] && S.tmap[ui.hover] !== sel) at(hovR, hov.x, hov.y, 28);
@@ -7580,7 +7586,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 9;
+const PROTO = 10;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
@@ -7796,10 +7802,39 @@ function buildPalette() {
     co.append(el('i', 'coin'), el('b'));
     b.append(cvs, el('span', 'nm', TT.name), co, el('span', 'key', keyOf(i)));
     if (TT.elite) b.classList.add('elite');
-    b.title = TT.name + (keyOf(i) ? ' (touche ' + keyOf(i) + '). ' : '. ') + TT.desc;
+    b.setAttribute('aria-label', TT.name + (keyOf(i) ? ' (touche ' + keyOf(i) + '). ' : '. ') + TT.desc);
+    b.onpointerenter = e => { if (e.pointerType === 'mouse') tip.btn = i; }; b.onpointerleave = () => { if (tip.btn === i) tip.btn = -1; };
     b.onclick = () => pickTool(i, true);
     $('palette').append(b); twBtn.push(b);
   });
+}
+// the card of a tower, under the mouse: in the bar, what it would do once built; on the map, what that very tower does now
+const tip = { btn: -1, x: 0, y: 0, key: '' };
+addEventListener('pointermove', e => { tip.x = e.clientX; tip.y = e.clientY; }, { passive: true });
+function towerFacts(TT, m, t) {
+  const n = (x, d) => x >= 100 ? gold(x) : String(+x.toFixed(d == null ? 1 : d)).replace('.', ','), out = [], range = t ? t.rng : TT.range * (TT.aura ? 1 : m.range);
+  if (TT.aura) return [['Effet', '+' + pct(t ? t.aur : TT.aura + m.aura) + ' % de dégâts aux tours à portée'], ['Dégâts', 'aucun, elle ne tire pas'], ['Portée', n(range, 0)]];
+  const dmg = t ? t.dm * (1 + t.buf) : TT.dmg * m.dmg, cps = t ? C.TPS / t.per : TT.rate * C.TS * m.rate, hit = dmg * cps * (1 + 2 * m.crit), burn = TT.dot ? dmg * TT.dot[0] * C.TS : 0;
+  out.push(['DPS', n(hit + burn) + (TT.multi ? ' par cible, jusqu’à ' + n((hit + burn) * TT.multi) : TT.splash ? ' par ennemi touché' : TT.chain ? ' sur le premier touché' : '')]);
+  out.push(['Dégâts par coup', n(dmg)], ['Coups par seconde', n(cps, 2)], ['Critique', m.crit > 0 ? pct(m.crit) + ' % de chance, dégâts ×3' : 'non, à débloquer'], ['Portée', n(range, 0)]);
+  out.push(['Cible', TT.multi ? TT.multi + ' ennemis à la fois' : TT.splash ? 'explose en zone' : TT.chain ? 'ricoche ' + TT.chain[0] + ' fois, −' + Math.round(100 - 100 * TT.chain[1]) + ' % à chaque rebond' : 'un ennemi à la fois']);
+  if (TT.slow) out.push(['Ralentit', 'de ' + pct(t ? t.slw : Math.min(0.75, TT.slow + m.slow)) + ' %']);
+  if (TT.dot) out.push(['Brûlure', n(dmg * TT.dot[0] * TT.dot[1]) + ' dégâts en ' + n(TT.dot[1] / C.TS) + ' s']);
+  out.push(['Armures', TT.pierce ? 'les perce' : 'freinée par les armures']);
+  if (t && t.buf) out.push(['Sanctuaire', '+' + pct(t.buf) + ' % de dégâts, déjà compté']);
+  return out;
+}
+function tipTick() {      // every frame; the card is written again only when what it says has changed
+  const box = $('tip'), free = !inMenu && !document.querySelector('dialog[open]'), si = mySeat(), b = tip.btn, t = free && b < 0 && ui.tool < 0 && ui.hover >= 0 && !ptr.size && !ui.touch ? S.tmap[ui.hover] : null;
+  if (!free || (b < 0 && !t) || (b >= 0 && !twBtn[b].offsetParent)) { if (!box.hidden) { box.hidden = true; tip.key = ''; } return; }
+  const TT = C.TOWERS[b >= 0 ? b : t.t], m = (S.seats[t ? t.s : si] || { m: mm }).m, rows = towerFacts(TT, m, t), lock = !t && !m.unlock[b], head = TT.name + (t ? ' · ' + (t.b ? 'chantier' : 'niveau ' + t.l) : ''), key = head + lock + rows.join();
+  if (key !== tip.key) {
+    tip.key = key; const dl = el('dl', ''); for (const [k, v] of rows) dl.append(el('dt', '', k), el('dd', '', v));
+    box.replaceChildren(el('h3', '', head), el('p', '', TT.desc), dl); if (lock) box.append(el('p', 'lk', 'À débloquer : ' + eliteGoal[TT.elite]()[2]));
+  }
+  box.hidden = false; const w = box.offsetWidth, h = box.offsetHeight; let x, y;
+  if (b >= 0) { const r = twBtn[b].getBoundingClientRect(); x = r.left + r.width / 2 - w / 2; y = $('palette').getBoundingClientRect().top - h - 12; } else { x = tip.x + 18; y = tip.y - h / 2; if (x + w > innerWidth - 8) x = tip.x - w - 18; }
+  box.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
 }
 function paintIcons() {
   twBtn.forEach((b, i) => {
@@ -7902,20 +7937,18 @@ function paintFoe(cvs, t, turn) {
 }
 const askMark = (cvs, col) => { const c = cvs.getContext('2d'), n = cvs.width; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.fillStyle = col; c.font = '400 ' + Math.round(n * 0.55) + 'px "Grenze Gotisch","Alegreya Sans",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', n / 2, n * 0.54); };
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), pace = F => F.sp < 45 ? 'lente' : F.sp < 70 ? 'moyenne' : 'rapide';
-const book = { t: -1, a: 0, wave: 1 };
+const book = { t: -1, wave: 1 }, LONGWAYS = new Set(['loup', 'chariot', 'belier', 'hydre']), pose = t => LONGWAYS.has(C.FOES[t].id) ? -0.12 : -Math.PI / 2;      // in the bestiary nobody turns: the long ones are seen from the side, the others from the front
 const bookHp = t => Math.round(C.hpBase(Math.max(book.wave, C.FOES[t].since || 1)) * C.FOES[t].hp);       // what it has the next time it may come
 function showFoe(t, known, btn) {
   for (const o of document.querySelectorAll('.beast.sel')) o.classList.remove('sel'); btn.classList.add('sel');
-  if (book.t === (known ? t : -2 - t)) return; book.t = known ? t : -2 - t; book.a = -0.6;
+  if (book.t === (known ? t : -2 - t)) return; book.t = known ? t : -2 - t;
   const F = C.FOES[t], big = $('kPic'), st = $('kStats'); st.textContent = '';
   if (!known) { askMark(big, '#cdb88f'); T('kName', 'Inconnu'); T('kTitle', ''); T('kLore', 'Personne n’est revenu pour le décrire. Il attend plus loin sur la route.'); return; }
   T('kName', cap1(F.one)); T('kTitle', F.title || ''); T('kLore', window.CML.foes[F.id] || '');
   const w = Math.max(book.wave, F.since || 1), tr = cap1(traits(F).filter(x => !/^coûte/.test(x)).join(', '));
   for (const [a, b] of [['Points de vie', bookHp(t).toLocaleString('fr-FR') + ' à la vague ' + w], ['Allure', cap1(pace(F))], ['S’il passe', (F.leak || 1) > 1 ? F.leak + ' vies perdues' : '1 vie perdue'], ['Particularité', tr]]) if (b) st.append(el('dt', '', a), el('dd', '', b));
-  paintFoe(big, t, book.a);
+  paintFoe(big, t, pose(t));
 }
-// the creature on show turns slowly; called just before the scene is drawn over the corner it borrows
-function turnFoe(dt) { if (book.t < 0 || !V.portrait || !$('dBook').open || matchMedia('(prefers-reduced-motion:reduce)').matches) return; book.a += dt * 0.7; paintFoe($('kPic'), book.t, book.a); }
 function openBook() {
   const seen = new Set(), upTo = Math.max(meta.best, live() ? S.wave : 0) + 1; book.wave = live() && going() ? Math.max(1, S.phase === 'wave' ? S.wave : S.wave + 1) : 1; book.t = -1;
   const mark = t => { if (t == null || seen.has(t)) return; seen.add(t); const F = C.FOES[t]; if (F.split) mark(C.FID[F.split[0]]); if (F.brood) mark(C.FID[F.brood[0]]); };
@@ -7925,16 +7958,12 @@ function openBook() {
   let first = null;
   C.FOES.forEach((F, t) => {
     const known = seen.has(t), d = el('button', 'beast' + (known ? '' : ' unknown')), cvs = document.createElement('canvas'), tx = el('div', '');
-    cvs.width = cvs.height = 128; if (known) paintFoe(cvs, t, -0.6); else askMark(cvs, '#cdb88f');
+    cvs.width = cvs.height = 128; if (known) paintFoe(cvs, t, pose(t)); else askMark(cvs, '#cdb88f');
     tx.append(el('b', '', known ? cap1(F.one) : 'Inconnu'), el('span', '', known ? bookHp(t).toLocaleString('fr-FR') + ' PV, vague ' + Math.max(book.wave, F.since || 1) : 'Pas encore croisé'));
     d.append(cvs, tx); d.onpointerenter = d.onfocus = d.onclick = () => showFoe(t, known, d);
     (t < C.NF ? $('kFoes') : $('kBoss')).append(d); if (known && !first) first = [t, true, d];
   });
   if (!$('dBook').open) $('dBook').showModal(); if (first) showFoe(...first);
-}
-function openLore() {
-  const b = $('lBody'); if (!b.childElementCount) for (const [h, p] of window.CML.story) { const s = el('section', ''); if (h) s.append(el('h3', '', h)); s.append(el('p', h ? '' : 'last', p)); b.append(s); }
-  $('dLore').showModal(); $('dLore').scrollTop = 0;
 }
 // the first time, and only then: who is playing?
 function askName() { if (meta.name || !inMenu || net.ro || $('dName').open || document.querySelector('dialog[open]')) return; $('dName').showModal(); $('iName').focus(); }
@@ -8089,7 +8118,7 @@ function tap(p) {
   if (p >= 0 && S.tmap[p]) return;                          // towers were handled on the press
   if (p >= 0 && ui.tool >= 0) {
     const seat = S.seats[mySeat()];
-    if (playing() && need(S.towers.length < C.TOWERS_MAX, C.TOWERS_MAX + ' tours : c\'est le maximum pour l\'alliance.') && need(seat.gold >= C.price(ui.tool, 1, seat.m), "Pas assez d'or.")) act({ o: 'b', p, t: ui.tool });
+    if (playing() && need(!C.kept(p), 'Trop près de la citadelle : on ne bâtit pas contre ses murs.') && need(S.towers.length < C.TOWERS_MAX, C.TOWERS_MAX + ' tours : c\'est le maximum pour l\'alliance.') && need(seat.gold >= C.price(ui.tool, 1, seat.m), "Pas assez d'or.")) act({ o: 'b', p, t: ui.tool });
   } else if (ui.tool >= 0) toast('On ne bâtit pas ici : il faut une case libre, hors de la route.');
   else if (ui.touch && ui.sel < 0) sendMan(ui.px, ui.py);
   else { ui.sel = -1; ui.fuse = false; ui.man = true; }
@@ -8260,7 +8289,7 @@ $('mDrop').onclick = async () => {
   if (going() && net.role === 'host') { const w = Math.max(1, S.wave); act({ o: 'Q' }); trackRun(); saveRun(); dropped = 'Partie abandonnée à la vague ' + w + '.'; } paintMenu(); $('mNew').focus();
 };
 $('nAuto').onclick = () => begin(true); $('nHand').onclick = () => begin(false);
-$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = newGame; $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mLore').onclick = openLore; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); optGo(''); };
+$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = newGame; $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); optGo(''); };
 $('mQuit').onclick = () => { saveRun(); if (net.role === 'host' && !others().length) S.paused = true; try { window.close(); } catch (e) {} T('mByeT', (going() ? 'Ta partie est enregistrée. ' : '') + 'Tu peux fermer la page.'); $('mMain').hidden = true; $('mBye').hidden = false; $('mBack').focus(); if (ac) ac.suspend(); };
 $('mBack').onclick = () => { $('mBye').hidden = true; $('mMain').hidden = false; wake(); paintMenu(); };
 $('dTree').addEventListener('close', () => { if (inMenu) paintMenu(); });
@@ -8364,8 +8393,7 @@ function frame(now) {
   shown++; if (now - shownAt > 1000) { if (opt.fps) T('fps', Math.round(shown * 1000 / (now - shownAt)) + ' images/s'); shown = 0; shownAt = now; }
   if (now - lastTick > 250) tick();                         // the worker clock failed or is slow: keep the game moving
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
-  edgePan(dt);
-  turnFoe(dt);
+  edgePan(dt); tipTick();
   if (cv.width > 1 && V.size()[0] > 1) V.draw(dt);
   if (hudDirty || now - lastHud > 150) { lastHud = now; hud(); }
 }
