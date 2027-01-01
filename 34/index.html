@@ -8205,54 +8205,27 @@ return { d3: true, look: LOOK, title: on => { title = on; }, quality, cam, resiz
 window.CMC = (() => {
 'use strict';
 const hsh = window.CMG.hsh, TAU = Math.PI * 2;
-const SPOTS = [[17, 84], [23, 89], [29.5, 85], [35, 90], [43, 87], [51, 91.5], [60, 88], [69, 83], [77, 86], [84, 79], [93, 72], [90, 62], [80, 65], [70, 69], [61, 64], [52, 71], [43, 66], [33, 69], [24, 64], [14, 67], [10, 56], [20, 52], [30, 54], [41, 52], [52, 54], [63, 50], [74, 52], [68, 42], [57, 41], [50, 33]];
+const SPOTS = [[17, 84], [23, 89], [29.5, 85], [35, 90], [43, 87], [51, 91.5], [60, 88], [69, 83], [77, 86], [84, 79], [93, 72], [91, 62.5], [82, 62.5], [72.5, 65.5], [62, 64], [53.5, 70.5], [45, 66], [34, 67], [24, 64], [14, 67], [10, 56.5], [20, 53], [30, 54.5], [38, 55.5], [56, 57], [68.5, 54], [80, 53], [80, 44], [64, 43], [48, 46]];
 // a patch of each land: centre, half width, half height
 const PATCH = [['demons', 60, 43, 34, 14], ['maudits', 46, 53, 13, 6], ['robots', 24, 52, 13, 6], ['neige', 17, 62, 23, 10], ['aliens', 47, 69, 12, 6], ['desert', 72, 66, 18, 8], ['dinos', 92, 66, 11, 10], ['jungle', 78, 83, 19, 9], ['plage', 50, 91, 19, 8], ['plaine', 20, 89, 24, 12]];
 
-// The fine picture: the sculpted mountain and the sculpted things of each land, out of models/m-carte.js (game/tools/carte.js). Fetched the first time; the plain drawing stands in until then, or if it never comes.
+// The fine picture: a model in three dimensions, drawn once by game/tools/carte.js into models/m-carte.js, with the road as it shows there. Fetched the first time; the plain drawing stands in until then, or if it never comes.
+// SIGHT: what makes each place; GROW, TALL: what grows in each land. All three are read by that tool.
 const SIGHT = ['ferme', 'moulin', 'batisseur', 'pont', 'conque', 'crabe', 'grotte', 'geant', 'temple', 'coeur', 'longcou', 'volcan', 'navire', 'caravane', 'cite', 'cratere', 'station', 'refuge', 'drakkar', 'pontbois', 'huttes', 'tours', 'usine', 'maisons', 'mausolee', 'porte', 'pontnoir', 'grandeforge', 'escalier', 'trone'];
 const GROW = { plaine: ['tree', 'fir', 'tree', 'bush', 'pine'], plage: ['palmier', 'palmier', 'bush', 'galet'], jungle: ['palmier', 'tree', 'fougere', 'palmier', 'bush'], dinos: ['fougere', 'palmier', 'fougere', 'tree'], desert: ['cactus', 'mesa', 'cactus', 'rocher'], aliens: ['plante'], neige: ['sapin', 'sapin', 'pic', 'sapin'], robots: ['pylone', 'ferraille', 'ferraille'], maudits: ['mort', 'tombe', 'mort'], demons: ['spike', 'rocher3', 'spike'] };
 const TALL = { bush: 0.45, fougere: 0.5, rocher: 0.5, galet: 0.4, rocher3: 0.55, mesa: 1.15, pic: 1.6, tombe: 0.55, ferraille: 0.6, cactus: 0.8, pylone: 1.2, mort: 0.95, plante: 0.85, spike: 1.05 };
 let fine = null, asked = false; const again = [];
 function fetchFine(go) {
   if (!(window.CMRICH || []).includes('carte')) return; again[0] = go; if (asked) return; asked = true;
-  const open = d => Promise.all([d.small, d.mount].map(u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }))).then(a => { fine = { at: d.at, small: a[0], mount: a[1] }; window.CMCARTE = null; if (again[0]) again[0](); }).catch(() => {});
+  const open = d => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = d.pic; }).then(pic => { fine = { pic, ways: d.ways }; window.CMCARTE = null; if (again[0]) again[0](); }).catch(() => {});
   if (window.CMCARTE) { open(window.CMCARTE); return; } const s = document.createElement('script'); s.onload = () => { if (window.CMCARTE) open(window.CMCARTE); }; s.src = (window.CMRICHAT || '') + 'm-carte.js'; document.head.append(s);
 }
 function paintFine(cv, done, hard) {
-  const w = cv.width, h = cv.height, c = cv.getContext('2d'), L = window.CMG.LANDS, X = v => v / 100 * w, Y = v => v / 100 * h, U = Math.min(w / 1600, h / 900), F = fine; c.imageSmoothingQuality = 'high'; c.lineJoin = c.lineCap = 'round';
-  const lin = (y0, y1, stops) => { const g = c.createLinearGradient(0, Y(y0), 0, Y(y1)); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; };
-  const blot = (x, y, rx, ry, col, a) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, col); g.addColorStop(0.55, col); g.addColorStop(1, clear(col)); c.globalAlpha = a; c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore(); };
-  const clear = col => { if (col[0] !== '#') return col.replace(/[\d.]+\)$/, '0)'); const n = parseInt(col.length === 4 ? col.slice(1).replace(/./g, '$&$&') : col.slice(1), 16); return 'rgba(' + [n >> 16, n >> 8 & 255, n & 255].join() + ',0)'; };
-  const put = (id, px, py, tall, flip) => { const a = F.at[id]; if (!a) return; const k = tall / Math.max(a[3], a[2] * 0.7); c.save(); c.translate(px, py); if (flip) c.scale(-1, 1); c.drawImage(F.small, a[0], a[1], a[2], a[3], -a[4] * k, -a[5] * k, a[2] * k, a[3] * k); c.restore(); };
-  // the sky, then the sculpted range and the mountain in front of it
-  c.fillStyle = lin(0, 42, ['#070810', '#171226', '#3a1b2e', '#8a3a30']); c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 110; i++) { c.globalAlpha = 0.25 + 0.5 * hsh(i, 1, 3); c.fillStyle = '#e9dcc8'; c.beginPath(); c.arc(hsh(i, 2, 1) * w, hsh(i, 3, 2) * h * 0.22, (0.6 + 0.6 * hsh(i, 4, 2)) * U, 0, TAU); c.fill(); } c.globalAlpha = 1;
-  blot(X(50), Y(9), 620 * U, 420 * U, 'rgba(255,96,32,1)', 0.16); blot(X(50), Y(7), 260 * U, 190 * U, 'rgba(255,170,80,1)', 0.3);
-  for (let i = 0; i < 34; i++) { const a = hsh(i, 5, 4), b = hsh(i, 6, 5), x = X(50 + (a - 0.5) * 104), y = Y(4 + 17 * b), n = 5; for (let k = 0; k < n; k++) blot(x + (k - 2) * (40 + 40 * b) * U, y + (hsh(i, k, 7) - 0.5) * 14 * U, (60 + 70 * b) * U, (9 + 9 * a) * U, i % 3 ? '#1a0f1d' : '#6a2c2c', 0.17); }
-  c.drawImage(F.mount, 0, 0, w, Y(46));
-  for (let i = 0; i < 12; i++) blot(X(50 + i * 1.5 + 2.4 * hsh(i, 8, 8)), Y(6.4 - i * 0.8), (30 + i * 17) * U, (17 + i * 6) * U, i % 2 ? '#2a1820' : '#8a3c2c', 0.2);
-  // the land: each country melts into the next
-  c.save(); const g = lin(37, 100, ['rgba(23,16,22,0)', '#211a20', '#2b2a2c', '#3a4838', '#42603a', '#3e5a34', '#31492b']); c.fillStyle = g; c.fillRect(0, Y(37), w, h); c.restore();
-  const shoreAt = x => 96.2 + 1.1 * Math.sin(x * 0.13) + 0.7 * Math.sin(x * 0.31 + 1) - Math.max(0, x - 78) * 0.17; const strip = (up, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(X(26), Y(101)); for (let x = 26; x <= 101; x += 0.5) c.lineTo(X(x), Y(shoreAt(x) + up + Math.pow(Math.max(0, 40 - x), 2) * 0.03)); c.lineTo(X(101), Y(101)); c.fill(); };
-  for (const q of PATCH) { const A = L[q[0]]; for (let k = 0; k < 110; k++) { const a = hsh(k, q[1], 10) * TAU, m = Math.sqrt(hsh(k, q[1], 11)), r = (70 + 60 * hsh(k, 1, 12)) * U, px = q[1] + Math.cos(a) * q[3] * m * 0.92, py = q[2] + Math.sin(a) * q[4] * m * 0.9; if (py < 42) continue; blot(X(px), Y(py), r, r * 0.3, k % 5 ? A.land : A.spots[k % 3], 0.3 + 0.45 * (1 - m)); } }
-  strip(-0.6, 'rgba(226,204,146,.5)'); strip(0, '#dcc48a'); strip(1.3, '#eaf4ee'); strip(1.6, '#3fa3b4'); strip(3, '#2f8ba2');
-  if (window.CMGR && window.CMGR.grain) { const t = window.CMGR.grain(), p = c.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix().scale(0.62 * U, 0.42 * U)); c.save(); c.beginPath(); c.rect(0, Y(42), w, h); c.clip(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.75; c.fillStyle = p; c.fillRect(0, Y(42), w, h); c.restore(); }
-  // seams of fire in the black lands
-  for (let k = 0; k < 26; k++) { const x = 30 + 62 * hsh(k, 3, 21), y = 42.5 + 9 * hsh(k, 4, 22); if (PATCH.some(q => q[0] !== 'demons' && Math.hypot((x + 1.5 - q[1]) / (q[3] + 5), (y - q[2]) / (q[4] + 3)) < 1) || hsh(k, 6, 25) < 0.35) continue; c.beginPath(); let px = X(x), py = Y(y); c.moveTo(px, py); for (let i = 0; i < 4; i++) { px += (10 + 14 * hsh(k, i, 23)) * U; py += (hsh(k, i, 24) - 0.35) * 15 * U; c.lineTo(px, py); } c.globalAlpha = 0.28; c.strokeStyle = '#ff5a18'; c.lineWidth = 6 * U; c.stroke(); c.globalAlpha = 0.9; c.strokeStyle = '#ff9a3c'; c.lineWidth = 1.5 * U; c.stroke(); } c.globalAlpha = 1;
-  // the road, laid on the ground like the roads of the game: gold as far as one has gone
-  const way = i => { const a = SPOTS[i], b = SPOTS[i + 1], mx = (a[0] + b[0]) / 2 + (hsh(i, 1, 17) - 0.5) * 3, my = (a[1] + b[1]) / 2 + (hsh(i, 2, 18) - 0.5) * 5; c.beginPath(); c.moveTo(X(a[0]), Y(a[1])); c.quadraticCurveTo(X(mx), Y(my), X(b[0]), Y(b[1])); };
-  for (const [wide, col] of [[19, 'rgba(20,14,12,.45)'], [14, '#6e5436'], [10.5, '#b8935c']]) for (let i = 0; i < SPOTS.length - 1; i++) { way(i); c.strokeStyle = col; c.lineWidth = wide * U; c.stroke(); }
-  for (let i = 0; i < SPOTS.length - 1; i++) { const on = i + 1 <= done; way(i); c.setLineDash(on ? [] : [2 * U, 11 * U]); if (on) { c.shadowColor = hard ? '#ff5a3c' : '#ffc14a'; c.shadowBlur = 9 * U; } c.strokeStyle = on ? (hard ? '#ff6a4c' : '#ffdf8a') : 'rgba(60,40,22,.75)'; c.lineWidth = (on ? 4.4 : 3.4) * U; c.stroke(); c.shadowBlur = 0; } c.setLineDash([]);
-  // all that stands, the far ones first
-  const things = [], size = y => U * (0.5 + (y - 40) / 60 * 0.62), far = (x, y, m) => SPOTS.every(s => Math.hypot((s[0] - x) * 1.78, (s[1] - y) * (y > s[1] ? 0.62 : 1)) > m), lane = (x, y) => SPOTS.every((a, i) => { const b = SPOTS[i + 1]; if (!b) return true; for (let t = 0; t <= 1; t += 0.2) if (Math.hypot((a[0] + (b[0] - a[0]) * t - x) * 1.78, (a[1] + (b[1] - a[1]) * t - y) * 1.5) < 3) return false; return true; });
-  PATCH.forEach((q, n) => { const G = GROW[q[0]]; for (let k = 0; k < (q[0] === 'demons' ? 90 : 80); k++) { const a = hsh(k, n, 14) * TAU, m = Math.sqrt(hsh(k, n, 15)) * 0.98, x = q[1] + Math.cos(a) * q[3] * m, y = q[2] + Math.sin(a) * q[4] * m, id = G[k % G.length]; if (y < 42.5 || y > shoreAt(x) - 0.8 || !far(x, y, 6.2) || !lane(x, y) || Math.hypot((x - 8) * 1.78, (y - 85) * 1.1) < 10) continue; things.push([y, x, id, 62 * (TALL[id] || 1) * (0.8 + 0.45 * hsh(k, n, 16)), k % 2]); } });
-  SIGHT.forEach((id, i) => { const s = SPOTS[i]; things.push([s[1] - 1.5, s[0], id, 104, 0, 1]); }); things.push([88, 8, 'keep', 210, 0, 1]);
-  things.sort((a, b) => a[0] - b[0]);
-  for (const [y, x, id, t, flip, big] of things) { const s = size(y), a = F.at[id]; if (!a) continue; const k = t * s / Math.max(a[3], a[2] * 0.7), r = a[2] * k * 0.5; blot(X(x) + r * 0.45, Y(y) + r * 0.08, r * 1.15, r * 0.42, 'rgba(8,8,18,1)', 0.38); if (id === 'keep') blot(X(x), Y(y - 9), 150 * U, 130 * U, 'rgba(255,190,90,1)', 0.16); put(id, X(x), Y(y), t * s, flip && !big); }
-  // haze of the distance, then darker at the top and at the foot, where the words are
-  c.fillStyle = lin(30, 62, ['rgba(110,44,40,0)', 'rgba(110,44,40,.24)', 'rgba(110,44,40,0)']); c.fillRect(0, Y(30), w, Y(32));
-  c.fillStyle = lin(0, 11, ['rgba(6,7,14,.72)', 'rgba(6,7,14,0)']); c.fillRect(0, 0, w, Y(11)); c.fillStyle = lin(93, 100, ['rgba(6,7,14,0)', 'rgba(6,7,14,.6)']); c.fillRect(0, Y(93), w, Y(8));
+  const w = cv.width, h = cv.height, c = cv.getContext('2d'), X = v => v / 100 * w, Y = v => v / 100 * h, U = Math.min(w / 1600, h / 900); c.imageSmoothingQuality = 'high'; c.lineJoin = c.lineCap = 'round'; c.drawImage(fine.pic, 0, 0, w, h);
+  // the road already done shines; it passes behind what stands before it
+  for (const [wide, col, blur] of [[9, hard ? 'rgba(140,20,10,.55)' : 'rgba(120,62,8,.5)', 0], [5, hard ? '#ff6a4c' : '#ffd25a', 9], [1.8, hard ? '#ffd0c0' : '#fff6cf', 0]]) { c.beginPath(); for (let i = 0; i < Math.min(done, fine.ways.length); i++) { let up = true; for (const [x, y, on] of fine.ways[i]) { if (!on) { up = true; continue; } c[up ? 'moveTo' : 'lineTo'](X(x), Y(y)); up = false; } } c.strokeStyle = col; c.lineWidth = wide * U; c.shadowColor = col; c.shadowBlur = blur * U; c.stroke(); } c.shadowBlur = 0;
+  // darker at the top and at the foot, where the words are
+  const shade = (y0, y1, a, b) => { const g = c.createLinearGradient(0, Y(y0), 0, Y(y1)); g.addColorStop(0, 'rgba(6,7,14,' + a + ')'); g.addColorStop(1, 'rgba(6,7,14,' + b + ')'); c.fillStyle = g; c.fillRect(0, Y(y0), w, Y(y1 - y0)); }; shade(0, 10, 0.6, 0); shade(93, 100, 0, 0.5);
 }
 
 function paint(cv, done, hard, go) {
