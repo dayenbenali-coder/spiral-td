@@ -483,7 +483,7 @@ return {
   // sea = the forest floor all round, lagoon = the road, sand = the meadow (the names are those of the first map)
   day: { sea: '#3d5c38', sea2: '#4a6b42', lagoon: '#b89d74', lagoon2: '#d3bd94', foam: '#5d7a48', sand: '#94ae5e', wet: '#7d9650', plot: '#a8bd70', plot2: '#6f8747', palm: '#4a8646', palm2: '#2d643a', trunk: '#6b4a30',
     wood: '#9a6433', wood2: '#5d3a22', iron: '#2c3338', iron2: '#66717a', stone: '#b3aea1', stone2: '#868175', white: '#fbf6e8', shade: '#ddd3bd', sail: '#f0e4c6', sail2: '#d8c69c', red: '#b0301f', rock: '#646b62', rock2: '#8b938a', shadow: 'rgba(16,30,14,.26)' },
-  night: { sea: '#16241c', sea2: '#1e3026', lagoon: '#77664d', lagoon2: '#968363', foam: '#2b3d2c', sand: '#41593a', wet: '#354a30', plot: '#4d6643', plot2: '#2c3d28', palm: '#2f5c39', palm2: '#1f4430', trunk: '#4a3524',
+  night: { sea: '#24392b', sea2: '#2c4536', lagoon: '#927c5c', lagoon2: '#ad9671', foam: '#3d553b', sand: '#5f7f4b', wet: '#4f6b3f', plot: '#6e9057', plot2: '#435a36', palm: '#2f5c39', palm2: '#1f4430', trunk: '#4a3524',
     wood: '#7a5230', wood2: '#46301e', iron: '#14181b', iron2: '#424b52', stone: '#7f7c74', stone2: '#5a574f', white: '#e6decb', shade: '#b5ac96', sail: '#d8cdb0', sail2: '#ada080', red: '#d9543a', rock: '#343a36', rock2: '#525a54', shadow: 'rgba(0,0,0,.36)' },
   SEATC: ['#e2432a', '#2f5fd0', '#8b46c9', '#f08c1e', '#1b2a31', '#fdfdf8'],     // one flag colour per player
   GOLD: '#f1b52b',
@@ -7111,9 +7111,26 @@ function mesh(L, b) {
   const n = L.v, g = new THREE.BufferGeometry(); let o = 0; const planes = (T, k, c, pad) => { const src = new T(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + c * k * T.BYTES_PER_ELEMENT)), out = new T(c * (pad || k)); o += c * k * T.BYTES_PER_ELEMENT; for (let j = 0; j < k; j++) for (let i = 0; i < c; i++) out[i * (pad || k) + j] = src[j * c + i]; return out; };
   const p = planes(Int16Array, 3, n), q = new Float32Array(n * 3); for (let i = 0; i < q.length; i++) q[i] = p[i] / 32767 * L.r; g.setAttribute('position', new THREE.BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.BufferAttribute(planes(Int16Array, 3, n, 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(planes(Uint16Array, 2, n), 2, true)); const w = new Float32Array(planes(Uint8Array, 2, n)); for (let i = 1; i < w.length; i += 2) w[i] /= 255; g.setAttribute('follow', new THREE.BufferAttribute(w, 2)); g.setIndex(new THREE.BufferAttribute(planes(Uint16Array, 3, L.t), 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
+// What moves without legs, told here and worked out when the model arrives. wing: how high and how far out it hinges, how far it reaches, how wide it beats, and which loose pieces belong to it.
+// wheels: centre and radius of each axle, and how far from the middle the wheels begin. slim: the turning head of a tower drawn in, so that two towers side by side do not overlap.
+const MOVES = { wyverne: { wing: [28.5, 4, 38.4, 0.5], of: (x, y, z) => z > 4 && y > 25 }, ptero: { wing: [25.5, 2.6, 33.5, 0.42], of: (x, y, z) => z > 2.6 && y > 21 }, gargouille: { wing: [18.6, 2.2, 26.1, 0.55], of: (x, y, z, b) => b[0] < 2.5 && b[1] > 15 && b[2] > 1 && b[3] > 7.8 && (b[2] > 12 || b[4] < 32) },
+  chariot: { wheels: [[-11, 7, 7], [9, 7, 7]], z: 11.6 }, belier: { wheels: [[-18, 8, 8], [-2, 8, 8], [14, 8, 8]], z: 11.6 }, baliste: { slim: 0.84 }, baliste2: { slim: 0.8 }, baliste3: { slim: 0.76 }, orgue3: { slim: 0.86 }, bombarde3: { slim: 0.84 } };
+function rig(g, id) {
+  const A = MOVES[id]; if (!A) return g; const P = g.attributes.position.array, F = g.attributes.follow.array, I = g.index.array, n = P.length / 3;
+  if (A.slim) { for (let i = 0; i < n; i++) if (F[i * 2] === 7 && F[i * 2 + 1] > 0.5) { P[i * 3] *= A.slim; P[i * 3 + 2] *= A.slim; } return g; }
+  const at = new Map(), f = [], who = new Int32Array(n), root = i => { while (f[i] !== i) i = f[i] = f[f[i]]; return i; };      // the loose pieces the model is made of
+  for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 50) + ',' + Math.round(P[i * 3 + 1] * 50) + ',' + Math.round(P[i * 3 + 2] * 50); let q = at.get(k); if (q == null) { at.set(k, q = f.length); f.push(q); } who[i] = q; }
+  for (let i = 0; i < I.length; i += 3) { const a = root(who[I[i]]); f[root(who[I[i + 1]])] = a; f[root(who[I[i + 2]])] = a; }
+  const box = new Map(); for (let i = 0; i < n; i++) { const r = root(who[i]), x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let b = box.get(r); if (!b) box.set(r, b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }); b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.z0 = Math.min(b.z0, z); b.z1 = Math.max(b.z1, z); }
+  for (let i = 0; i < n; i++) { const b = box.get(root(who[i])), x = P[i * 3], y = P[i * 3 + 1], z = Math.abs(P[i * 3 + 2]), one = b.z0 * b.z1 > 0, near = one ? Math.min(Math.abs(b.z0), Math.abs(b.z1)) : 0, out = one ? Math.max(Math.abs(b.z0), Math.abs(b.z1)) : 0;
+    if (A.wing) { if (A.of(x, y, z, [b.x1, b.y0, near, out, b.y1])) { F[i * 2] = 8; F[i * 2 + 1] = Math.min(1, Math.max(0, (z - A.wing[1]) / (A.wing[2] - A.wing[1]))); } }
+    else if (one && ((near + out) / 2 > A.z || near > A.z - 1.4 && b.x1 - b.x0 > A.wheels[0][2])) A.wheels.forEach((w, k) => { const R = w[2] * 1.22; if (b.x0 > w[0] - R && b.x1 < w[0] + R && b.y1 < w[1] + R) { F[i * 2] = 9 + k; F[i * 2 + 1] = 1; } }); }
+  return g;
+}
+const PLANT = new Set(['pine', 'fir', 'tree', 'bush', 'sapin', 'palmier', 'fougere']);
 const SWING = `
 #if defined( USE_INSTANCING ) || defined( WALK )
-  attribute vec2 follow; attribute vec4 own; uniform vec4 limbA[8]; uniform vec4 limbB[8];
+  attribute vec2 follow; attribute vec4 own; uniform vec4 wing; uniform vec4 limbA[8]; uniform vec4 limbB[8];
   #ifdef USE_INSTANCING_COLOR
     #define STRIDE instanceColor.x
     #define PACE instanceColor.y
@@ -7134,8 +7151,11 @@ const SWING = `
   float sole(vec3 p) { int k = int(follow.x + 0.5); float h = limbB[k].w; return limbB[k].y > 0. ? smoothstep(h * 0.56, h * 0.34, p.y) : 0.; }
   float ankle(vec2 w) { int k = int(follow.x + 0.5); float u = fract(STRIDE + limbA[k].w), on = limbB[k].y, t = u < on ? 0. : sin(3.14159265 * (u - on) / max(0.01, 1. - on)); return -(w.x + w.y) * (1. - 0.45 * t); }
   // limb 7 is the head of a tower: it turns towards the target and recoils. own: the colour of the player, and where the head looks
-  void head(inout vec3 p) { if (follow.x > 6.5) { float a = own.w * follow.y, c = cos(a), s = sin(a); p.xz = vec2(c * p.x - s * p.z, s * p.x + c * p.z); } }
-  void limb(inout vec3 p) { int k = int(follow.x + 0.5); vec2 w = swing(); vec2 q = vec2(limbA[k].x, limbB[k].w), f = vec2(q.x, q.y * 0.45); float s = shin(p); p.xy = f + spin(p.xy - f, ankle(w) * sole(p)); p.xy = q + spin(p.xy - q, w.y * s); p.xy = limbA[k].xy + spin(p.xy - limbA[k].xy, w.x); head(p); if (k > 6) p.x -= cos(own.w) * instanceColor.z * follow.y, p.z -= sin(own.w) * instanceColor.z * follow.y; }
+  void head(inout vec3 p) { if (follow.x > 6.5 && follow.x < 7.5) { float a = own.w * follow.y, c = cos(a), s = sin(a); p.xz = vec2(c * p.x - s * p.z, s * p.x + c * p.z); } }
+  // 8: a wing, that hinges along the body and bends towards its tip. 9 and more: a wheel, that turns once a stride
+  float beat() { return sign(position.z) * PACE * wing.w * (.35 + .65 * follow.y) * smoothstep(0., .12, follow.y) * sin(6.2831853 * STRIDE - 1.1 * follow.y); }
+  void limb(inout vec3 p) { if (follow.x > 7.5) { if (follow.x < 8.5) { vec2 h = vec2(wing.x, sign(position.z) * wing.y); p.yz = h + spin(p.yz - h, -beat()); } else { vec2 h = limbA[int(follow.x - 8.5)].xy; p.xy = h + spin(p.xy - h, -6.2831853 * STRIDE * step(.01, PACE)); } return; }
+    int k = int(follow.x + 0.5); vec2 w = swing(); vec2 q = vec2(limbA[k].x, limbB[k].w), f = vec2(q.x, q.y * 0.45); float s = shin(p); p.xy = f + spin(p.xy - f, ankle(w) * sole(p)); p.xy = q + spin(p.xy - q, w.y * s); p.xy = limbA[k].xy + spin(p.xy - limbA[k].xy, w.x); head(p); if (k > 6) p.x -= cos(own.w) * instanceColor.z * follow.y, p.z -= sin(own.w) * instanceColor.z * follow.y; }
 #endif
 `;
 // the sky and the ground that shine on metal and wet skin: a small painted room, blurred once for all
@@ -7146,12 +7166,12 @@ function room(gl) {
   const P = new THREE.PMREMGenerator(gl); env = P.fromScene(s, 0.03).texture; P.dispose(); return env;
 }
 function matter(D, t) {
-  const set = { limbA: { value: [] }, limbB: { value: [] } }; for (let i = 0; i < 8; i++) { const l = D.limbs[i] || [0, 0, 0, 0, 0, 0, 0, 0]; set.limbA.value.push(new THREE.Vector4(l[0], l[1], l[2], l[4])); set.limbB.value.push(new THREE.Vector4(l[3], l[5], l[6], l[7])); }
-  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n { vec2 w = swing(); objectNormal.xy = spin(objectNormal.xy, w.x + w.y * shin(position) + ankle(w) * sole(position)); head(objectNormal); }\n#endif'); };
+  const mv = MOVES[D.id] || {}, ww = mv.wing || [0, 0, 0, 0]; const set = { wing: { value: new THREE.Vector4(ww[0], ww[1], ww[2], ww[3]) }, limbA: { value: [] }, limbB: { value: [] } }; for (let i = 0; i < 8; i++) { const l = D.limbs[i] || (mv.wheels && mv.wheels[i] ? [mv.wheels[i][0], mv.wheels[i][1], 0, 0, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 0, 0, 0]); set.limbA.value.push(new THREE.Vector4(l[0], l[1], l[2], l[4])); set.limbB.value.push(new THREE.Vector4(l[3], l[5], l[6], l[7])); }
+  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n if (follow.x > 8.5) objectNormal.xy = spin(objectNormal.xy, -6.2831853 * STRIDE * step(.01, PACE)); else if (follow.x > 7.5) objectNormal.yz = spin(objectNormal.yz, -beat()); else { vec2 w = swing(); objectNormal.xy = spin(objectNormal.xy, w.x + w.y * shin(position) + ankle(w) * sole(position)); head(objectNormal); }\n#endif'); };
   const make = shine => { const m = new THREE.MeshStandardMaterial({ map: t[0], normalMap: t[1], roughnessMap: t[2], metalnessMap: t[2], roughness: 1, metalness: 1, envMap: env, envMapIntensity: shine });
-  m.onBeforeCompile = s => { walk(s); s.vertexShader = 'varying vec3 vTeam;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vTeam = own.rgb;\n#include <begin_vertex>'); s.fragmentShader = 'varying vec3 vTeam;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vTeam, clamp((1. - diffuseColor.a) * 2., 0., 1.)); diffuseColor.a = 1.;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * texture2D( roughnessMap, vRoughnessMapUv ).r;')
+  m.onBeforeCompile = s => { walk(s); s.vertexShader = 'varying vec3 vTeam;\n' + s.vertexShader.replace('#include <begin_vertex>', (PLANT.has(D.id) ? '#ifdef USE_INSTANCING\n { vec2 q = instanceMatrix[3].xz; float a = fract(sin(dot(q, vec2(.129898, .78233))) * 437.585), b = .5 + .5 * sin(q.x * .0043 + 1.7 * sin(q.y * .0031)) * cos(q.y * .0052); vTeam = mix(vec3(.72, .86, 1.02), vec3(1.34, 1.2, .78), .55 * a + .45 * b) * (.82 + .4 * fract(a * 7.3)); }\n#else\n vTeam = vec3(1.);\n#endif' : 'vTeam = own.rgb;') + '\n#include <begin_vertex>'); s.fragmentShader = 'varying vec3 vTeam;\n' + s.fragmentShader.replace('#include <color_fragment>', PLANT.has(D.id) ? 'diffuseColor.rgb *= vTeam; diffuseColor.a = 1.;' : 'diffuseColor.rgb *= mix(vec3(1.), vTeam, clamp((1. - diffuseColor.a) * 2., 0., 1.)); diffuseColor.a = 1.;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * texture2D( roughnessMap, vRoughnessMapUv ).r;')
     .replace('#include <opaque_fragment>', `{ float edge = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); outgoingLight += diffuseColor.rgb * vec3(.95, 1., 1.15) * edge * (.35 + .65 * saturate(dot(normal, up) + .3)) * 1.4 * envMapIntensity; }\n#include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => 'rich'; return m; }, d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = walk; d.customProgramCacheKey = () => 'rich-shadow'; return [make(shine), make(0.14), d];
+  m.customProgramCacheKey = () => PLANT.has(D.id) ? 'rich-plant' : 'rich'; return m; }, d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = walk; d.customProgramCacheKey = () => 'rich-shadow'; return [make(shine), make(0.14), d];
 }
 // the same legs, reckoned here once for all: how low the lowest foot goes at each moment of the stride. gait() lifts the body by as much, so that no foot ever enters the ground
 const TICKS = 48, ROLL = 0.04;
@@ -7164,7 +7184,7 @@ function soles(R, limbs) {
       let x = x0 - ax, y = y0 - fy; const turn = q => { const c = Math.cos(q), s = Math.sin(q), X = c * x - s * y; y = s * x + c * y; x = X; }; turn(-(a + b) * (1 - 0.45 * h) * so); y += fy - kn; turn(b * sh); y += kn - ay; turn(a); y += ay; y = y * Math.cos(ROLL) - Math.sin(ROLL * Math.cos((j / TICKS - R.on / 2) * 2 * PI)) * z; if (y < low[j]) low[j] = y; } } }
   return low;
 }
-async function build(id) { const D = raw[id]; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, lods: D.lods.map((l, i) => mesh(l, b[i])), mat, shade }; if (ready[id].on) ready[id].low = soles(ready[id], D.limbs); delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
+async function build(id) { const D = raw[id]; D.id = id; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, roll: MOVES[id] && MOVES[id].wheels ? 2 * Math.PI * MOVES[id].wheels[0][2] : 0, lods: D.lods.map((l, i) => rig(mesh(l, b[i]), id)), mat, shade }; if (ready[id].on) ready[id].low = soles(ready[id], D.limbs); delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
 return {
   start(T, gl) { THREE = T; room(gl); for (const id in raw) if (asked.has(id)) build(id); },
   add(id, D) { if (ready[id]) return; raw[id] = D; if (THREE && asked.has(id)) build(id); },      // a file may bring several models (the web page packs them): only those asked for are made
@@ -7873,10 +7893,10 @@ const towerP = ['', '@2', '@3'].flatMap(a => C.TOWERS.map(t => new Pool(M.tower(
 // the halo of a tower from level 3 on: a soft ring of light on the ground and a veil rising from it, one colour a level, from 3 to 8, the highest there is
 const HALO = ['#4fd0ff', '#ff2b3d', '#a53bff', '#ff7a10', '#ffd21f', '#ffffff'], halo = (() => {
   const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return new THREE.CanvasTexture(c); };
-  const disc = tex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(0.5, 'rgba(255,255,255,.95)'); g.addColorStop(0.68, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  const disc = tex(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.42, 'rgba(255,255,255,.12)'); g.addColorStop(0.6, 'rgba(255,255,255,.8)'); g.addColorStop(0.72, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
   const veil = tex(4, 64, x => { const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,.75)'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); });
-  const make = (g, map, side) => { const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.85, depthWrite: false, side }), C.TOWERS_MAX); m.count = 0; m.frustumCulled = false; m.renderOrder = 3; m.setColorAt(0, new THREE.Color('#fff')); scene.add(m); return m; };
-  const a = make(new THREE.PlaneGeometry(112, 112).rotateX(-Math.PI / 2), disc, THREE.FrontSide), b = make(new THREE.CylinderGeometry(33, 27, 46, 20, 1, true).translate(0, 23, 0), veil, THREE.DoubleSide), cols = HALO.map(c => new THREE.Color(c)), m = new THREE.Matrix4(); let n = 0;
+  const make = (g, map, side) => { const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, opacity: side === THREE.DoubleSide ? 0.42 : 0.62, depthWrite: false, side }), C.TOWERS_MAX); m.count = 0; m.frustumCulled = false; m.renderOrder = 3; m.setColorAt(0, new THREE.Color('#fff')); scene.add(m); return m; };
+  const a = make(new THREE.PlaneGeometry(94, 94).rotateX(-Math.PI / 2), disc, THREE.FrontSide), b = make(new THREE.CylinderGeometry(33, 27, 46, 20, 1, true).translate(0, 23, 0), veil, THREE.DoubleSide), cols = HALO.map(c => new THREE.Color(c)), m = new THREE.Matrix4(); let n = 0;
   return { start() { n = 0; }, put(t, beat) { if (n >= C.TOWERS_MAX) return; const c = cols[Math.min(t.l - 3, cols.length - 1)], s = 1 + 0.07 * beat; a.setMatrixAt(n, m.makeScale(s, 1, s).setPosition(t.x, 1.5, t.y)); b.setMatrixAt(n, m.makeScale(1 + 0.03 * beat, 1 + 0.16 * beat, 1 + 0.03 * beat).setPosition(t.x, 1, t.y)); a.setColorAt(n, c); b.setColorAt(n, c); n++; },
     end() { for (const q of [a, b]) { q.count = n; q.visible = n > 0; q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; } } };
 })();
@@ -7893,8 +7913,9 @@ const FS = f => f.boss ? 1.25 : 1.3;
 let grow = null;
 const hs = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 // the forest and the shadows follow the quality chosen in the options
-const wild = P1('pine', 2600, { many: true }), QUAL = { low: [0, 0.4], mid: [1024, 0.7], high: [2048, 1] };
-function plant() { const f = QUAL[G.opt.quality][1]; wild.n = 0; if (W.key) { wild.end(); return; } CMD.firs(X0 - 500, X0 - 500, X1 + 500, X1 + 500, (x, y, r, s) => { if (hs(s, 9) < f) wild.put(x, 0, y, s, r * 1.2, null, null, 0, r * (1.15 + 0.5 * hs(s, 4))); }); wild.end(); }
+const wild = P1('pine', 2600, { many: true }), firs = P1('fir', 700, { many: true }), QUAL = { low: [0, 0.4], mid: [1024, 0.7], high: [2048, 1] };
+function plant() { const f = QUAL[G.opt.quality][1]; wild.n = firs.n = 0; if (W.key) { wild.end(); firs.end(); return; } CMD.firs(X0 - 500, X0 - 500, X1 + 500, X1 + 500, (x, y, r, s) => { if (hs(s, 9) >= f) return; const k = Math.sin(x * 0.0061 + 2 * Math.sin(y * 0.0037)) * Math.cos(y * 0.0057), big = (0.72 + 0.62 * hs(s, 5)) * (1 + 0.16 * k); if (k + 0.5 * hs(s, 6) > 1.02) return;      // a few clearings, groves of old trees, and a second kind of fir in patches
+  if (hs(s, 7) < 0.16 - 0.3 * k) firs.put(x, 0, y, s, r * 1.15 * big); else wild.put(x, 0, y, s, r * 1.2 * big, null, null, 0, r * (1.05 + 0.75 * hs(s, 4)) * big); }); wild.end(); firs.end(); }
 let lastQ = '';
 function quality() {
   if (lastQ === G.opt.quality) return; const first = !lastQ; lastQ = G.opt.quality; const s = QUAL[lastQ][0]; sun.castShadow = s > 0;
@@ -7970,8 +7991,8 @@ function ghostAt(t, x, y, ok) { const RG = CMR.get(C.TOWERS[t].id), gk = RG ? t 
 
 function theme(d) { dark = d; PAL = d ? CP.night : CP.day; base = null; deep.material.color.set(!W.key ? PAL.sea : W.SEA === 'all' ? CMG.SEA : CMG.landOf().far); light(); }
 function light() {
-  const d = dark; CMR.light(d ? 0.3 : 0.5); if (W.key) { const q = CMG.landOf(); CMR.light(0.5 * Math.min(1, (q.sky[2] + q.sun[1]) / 4.2)); sky.color.set(q.sky[0]); sky.groundColor.set(q.sky[1]); sky.intensity = q.sky[2]; sun.color.set(q.sun[0]); sun.intensity = q.sun[1]; return; }      // each land of the campaign has its own light, by day and by night
-  sky.intensity = d ? 2.3 : 1.7; sky.color.set(d ? '#a9c0e6' : '#ffffff'); sky.groundColor.set(d ? '#4a4f55' : '#8a8a60'); sun.intensity = d ? 1.9 : 2.5; sun.color.set(d ? '#dfe4ff' : '#fff1d6');
+  const d = dark; CMR.light(d ? 0.4 : 0.5); if (W.key) { const q = CMG.landOf(); CMR.light(0.5 * Math.min(1, (q.sky[2] + q.sun[1]) / 4.2)); sky.color.set(q.sky[0]); sky.groundColor.set(q.sky[1]); sky.intensity = q.sky[2]; sun.color.set(q.sun[0]); sun.intensity = q.sun[1]; return; }      // each land of the campaign has its own light, by day and by night
+  sky.intensity = d ? 2.7 : 1.7; sky.color.set(d ? '#b4c8ea' : '#ffffff'); sky.groundColor.set(d ? '#5a6068' : '#8a8a60'); sun.intensity = d ? 2.5 : 2.5; sun.color.set(d ? '#dfe4ff' : '#fff1d6');
 }
 
 // ---------- effects: written and drawn on the sheet of glass above the scene
@@ -8022,7 +8043,7 @@ function draw(dt, between) { part = between == null ? 1 : between;
     if (t.kick > 0) t.kick = Math.max(0, t.kick - dt * 6);
     const col = SEATC[t.s] || PAL.iron2, up = 1 - (t.b || 0) / C.SITE;
     if (t.b > 0) { siteP.put(t.x, 0, t.y, 0, 1, col); if (up > 0) towerP[t.t].put(t.x, 0, t.y, 0, 0.9, col, t.ang, 0, 0.9 * up); }
-    else { const id = C.TOWERS[t.t].id, was = grew.get(t.p), now = t.t + LOOK(t.l); if (was !== now) { grew.set(t.p, now); if (was && was.split('@')[0] === String(t.t) && now > was) { addFx({ k: 'ring', x: t.x, y: t.y, r0: 16, r1: 74, life: 0.8, col: '#ffd34d', w: 7 }); addFx({ k: 'ring', x: t.x, y: t.y, r0: 6, r1: 44, life: 0.6, col: '#fff6dc', w: 5 }); } } lookP(t).put(t.x, 0, t.y, 0, 1 + 0.02 * (t.l - 1), col, id === 'foudre' || id === 'archimage' ? timeS * 1.4 + t.p + t.kick * 5 : t.ang, t.kick * (id === 'titan' ? -5 : 6)); if (t.l >= 3) halo.put(t, G.reduced ? 0 : Math.sin(timeS * 2.2 + t.p)); if (t.l > 7) giltP.put(t.x, 0, t.y, 0, 1.36);      // white would be lost on snow: the last level also wears a thin gold ring
+    else { const id = C.TOWERS[t.t].id, was = grew.get(t.p), now = t.t + LOOK(t.l); if (was !== now) { grew.set(t.p, now); if (was && was.split('@')[0] === String(t.t) && now > was) { addFx({ k: 'ring', x: t.x, y: t.y, r0: 16, r1: 74, life: 0.8, col: '#ffd34d', w: 7 }); addFx({ k: 'ring', x: t.x, y: t.y, r0: 6, r1: 44, life: 0.6, col: '#fff6dc', w: 5 }); } } lookP(t).put(t.x, 0, t.y, 0, t.l < 5 ? 1 + 0.02 * (t.l - 1) : 0.98 + 0.01 * (t.l - 5), col, id === 'foudre' || id === 'archimage' ? timeS * 1.4 + t.p + t.kick * 5 : t.ang, t.kick * (id === 'titan' ? -5 : 6)); if (t.l >= 3) halo.put(t, G.reduced ? 0 : Math.sin(timeS * 2.2 + t.p)); if (t.l > 7) giltP.put(t.x, 0, t.y, 0, 1.36);      // white would be lost on snow: the last level also wears a thin gold ring
     }
     if (from >= 0 && tw < 64 && G.canFuse(from, t.p)) twins.setMatrixAt(tw++, m4.makeTranslation(t.x, 1.6, t.y));
   }
@@ -8035,7 +8056,7 @@ function draw(dt, between) { part = between == null ? 1 : between;
     const at = mix(e._pd, e.d) + (e.vo || 0); C.posAt(at, q3, e.o); const x = q3[0], y = q3[1], a = q3[2];
     if (e._a == null) e._a = a; let da = (a - e._a) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; e._a += da * Math.min(1, dt * 9); e._x = x; e._y = y;      // they turn, they do not snap
     const id = C.FOES[e.t].id, R = foeP[e.t].R; if (R && R.stride) { const k = FS(C.FOES[e.t]), u = at / (R.stride * k) + e.id * 0.37, g = CMR.gait(R, u, G.reduced ? 0.3 : 1); foeP[e.t].put(x, g.h * k, y, e._a, k, null, null, 0, 0, g.roll, u, G.reduced ? 0.6 : 1, g.lean); continue; }
-    const w = timeS * 3 + e.id; const glide = FLOAT.has(id), g2 = S.paused || G.reduced ? 0 : 1, st = Math.sin(w * (C.FOES[e.t].boss ? 1.2 : 3)); foeP[e.t].put(x, g2 * (glide ? 3 + 2.4 * Math.sin(w) : WHEELS.has(id) ? 0 : Math.abs(st) * (C.FOES[e.t].boss ? 2.4 : 2)), y, e._a, FS(C.FOES[e.t]), null, null, 0, 0, g2 * (glide || WHEELS.has(id) ? 0.02 : 0.09) * st);
+    const w = timeS * 3 + e.id; const glide = FLOAT.has(id), g2 = S.paused || G.reduced ? 0 : 1, st = Math.sin(w * (C.FOES[e.t].boss ? 1.2 : 3)); foeP[e.t].put(x, g2 * (glide ? 3 + 2.4 * Math.sin(w) : WHEELS.has(id) ? 0 : Math.abs(st) * (C.FOES[e.t].boss ? 2.4 : 2)), y, e._a, FS(C.FOES[e.t]), null, null, 0, 0, g2 * (glide || WHEELS.has(id) ? 0.02 : 0.09) * st, R && R.roll ? at / (R.roll * FS(C.FOES[e.t])) : g2 * timeS * (id === 'ptero' ? 0.9 : 1.15) + e.id * 0.37, R && R.roll ? 1 : g2);
   }
   for (const p of foeP) p.end();
 
