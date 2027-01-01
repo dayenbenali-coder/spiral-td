@@ -7129,7 +7129,10 @@ const SWING = `
   }
   float shin(vec3 p) { int k = int(follow.x + 0.5); float r = max(0.01, (limbA[k].y - limbB[k].w) * 0.35); return limbB[k].y > 0. ? smoothstep(limbB[k].w + r, limbB[k].w - r, p.y) : 0.; }
   vec2 spin(vec2 d, float a) { float c = cos(a), s = sin(a); return vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
-  void limb(inout vec3 p) { int k = int(follow.x + 0.5); vec2 w = swing(); vec2 q = vec2(limbA[k].x, limbB[k].w); p.xy = q + spin(p.xy - q, w.y * shin(p)); p.xy = limbA[k].xy + spin(p.xy - limbA[k].xy, w.x); }
+  // the ankle: a foot that carries stays flat on the ground, a foot in the air lets its toes hang a little
+  float sole(vec3 p) { int k = int(follow.x + 0.5); float h = limbB[k].w; return limbB[k].y > 0. ? smoothstep(h * 0.56, h * 0.34, p.y) : 0.; }
+  float ankle(vec2 w) { int k = int(follow.x + 0.5); float u = fract(STRIDE + limbA[k].w), on = limbB[k].y, t = u < on ? 0. : sin(3.14159265 * (u - on) / max(0.01, 1. - on)); return -(w.x + w.y) * (1. - 0.45 * t); }
+  void limb(inout vec3 p) { int k = int(follow.x + 0.5); vec2 w = swing(); vec2 q = vec2(limbA[k].x, limbB[k].w), f = vec2(q.x, q.y * 0.45); float s = shin(p); p.xy = f + spin(p.xy - f, ankle(w) * sole(p)); p.xy = q + spin(p.xy - q, w.y * s); p.xy = limbA[k].xy + spin(p.xy - limbA[k].xy, w.x); }
 #endif
 `;
 // the sky and the ground that shine on metal and wet skin: a small painted room, blurred once for all
@@ -7141,13 +7144,24 @@ function room(gl) {
 }
 function matter(D, t) {
   const set = { limbA: { value: [] }, limbB: { value: [] } }; for (let i = 0; i < 8; i++) { const l = D.limbs[i] || [0, 0, 0, 0, 0, 0, 0, 0]; set.limbA.value.push(new THREE.Vector4(l[0], l[1], l[2], l[4])); set.limbB.value.push(new THREE.Vector4(l[3], l[5], l[6], l[7])); }
-  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n { vec2 w = swing(); objectNormal.xy = spin(objectNormal.xy, w.x + w.y * shin(position)); }\n#endif'); };
+  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n { vec2 w = swing(); objectNormal.xy = spin(objectNormal.xy, w.x + w.y * shin(position) + ankle(w) * sole(position)); }\n#endif'); };
   const make = shine => { const m = new THREE.MeshStandardMaterial({ map: t[0], normalMap: t[1], roughnessMap: t[2], metalnessMap: t[2], roughness: 1, metalness: 1, envMap: env, envMapIntensity: shine });
   m.onBeforeCompile = s => { walk(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * texture2D( roughnessMap, vRoughnessMapUv ).r;')
     .replace('#include <opaque_fragment>', `{ float edge = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); outgoingLight += diffuseColor.rgb * vec3(.95, 1., 1.15) * edge * (.35 + .65 * saturate(dot(normal, up) + .3)) * 1.4 * envMapIntensity; }\n#include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'rich'; return m; }, d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = walk; d.customProgramCacheKey = () => 'rich-shadow'; return [make(shine), make(0.14), d];
 }
-async function build(id) { const D = raw[id]; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, lods: D.lods.map((l, i) => mesh(l, b[i])), mat, shade }; delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
+// the same legs, reckoned here once for all: how low the lowest foot goes at each moment of the stride. gait() lifts the body by as much, so that no foot ever enters the ground
+const TICKS = 48, ROLL = 0.04;
+function soles(R, limbs) {
+  const low = new Float32Array(TICKS).fill(1e9), ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, PI = Math.PI;
+  for (const g of R.lods) { const P = g.attributes.position.array, W = g.attributes.follow.array; for (let i = 0; i < P.length / 3; i++) {
+    const l = limbs[W[i * 2]], w = W[i * 2 + 1], x0 = P[i * 3], y0 = P[i * 3 + 1], z = P[i * 3 + 2]; if (!l || !l[5] || !w || y0 > l[7]) continue;
+    const [ax, ay, , amp, off, on, bend, kn] = l, r = Math.max(0.01, (ay - kn) * 0.35), sh = ss(kn + r, kn - r, y0), so = ss(kn * 0.56, kn * 0.34, y0), fy = kn * 0.45;
+    for (let j = 0; j < TICKS; j++) { const u = (j / TICKS + off) % 1; let a, b, h = 0; if (u < on) { a = amp * Math.cos(PI * u / on); b = bend * 0.16 * Math.sin(PI * u / on); } else { const t = (u - on) / (1 - on); a = -amp * Math.cos(PI * t); b = bend * Math.pow(Math.max(0, Math.sin(PI * Math.pow(t, 0.62))), 1.1); h = Math.sin(PI * t); } a *= w; b *= -w;
+      let x = x0 - ax, y = y0 - fy; const turn = q => { const c = Math.cos(q), s = Math.sin(q), X = c * x - s * y; y = s * x + c * y; x = X; }; turn(-(a + b) * (1 - 0.45 * h) * so); y += fy - kn; turn(b * sh); y += kn - ay; turn(a); y += ay; y = y * Math.cos(ROLL) - Math.sin(ROLL * Math.cos((j / TICKS - R.on / 2) * 2 * PI)) * z; if (y < low[j]) low[j] = y; } } }
+  return low;
+}
+async function build(id) { const D = raw[id]; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, lods: D.lods.map((l, i) => mesh(l, b[i])), mat, shade }; if (ready[id].on) ready[id].low = soles(ready[id], D.limbs); delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
 return {
   start(T, gl) { THREE = T; room(gl); for (const id in raw) build(id); },
   add(id, D) { raw[id] = D; if (THREE) build(id); },
@@ -7156,7 +7170,7 @@ return {
   // asks for a model; comes back at once, and when() is told later
   ask(id) { if (!LIST.has(id) || asked.has(id)) return; asked.add(id); const s = document.createElement('script'); s.src = (window.CMRICHAT || '') + 'm-' + id + '.js'; s.onerror = () => { s.remove(); if (!s.again) setTimeout(() => asked.delete(id), 20000); }; document.head.append(s); },
   // what the whole body does at this point of the stride: lowest when a foot carries it, up between two steps, leaning forward, swaying from one leg to the other
-  gait(R, u, k) { const a = (u - R.on / 2) * Math.PI * 2; GAIT.h = k * R.hop * (0.5 - 0.5 * Math.cos(a * 2)); GAIT.roll = k * 0.04 * Math.cos(a); GAIT.lean = k * R.lean; return GAIT; },
+  gait(R, u, k) { const a = (u - R.on / 2) * Math.PI * 2; GAIT.h = k * R.hop * (0.5 - 0.5 * Math.cos(a * 2)); if (R.low) { const t = (u - Math.floor(u)) * TICKS, i = t | 0, f = t - i; GAIT.h = Math.max(GAIT.h, -Math.min(R.low[i % TICKS], R.low[(i + 1) % TICKS])); } GAIT.roll = k * ROLL * Math.cos(a); GAIT.lean = k * R.lean; return GAIT; },
   // n copies drawn together. walk(i, stride from 0 to 1, how much it moves)
   mesh(R, lod, n) { const m = new THREE.InstancedMesh(R.lods[lod], R.mat, n); m.customDepthMaterial = R.shade; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.walk = (i, u, k) => { const a = m.instanceColor.array; a[i * 3] = u - Math.floor(u); a[i * 3 + 1] = k; }; return m; }
 };
@@ -7252,7 +7266,7 @@ function march(e, t) {
   const d = ((e.d + PACE * t) % ROAD + ROAD) % ROAD, c = e.c; onRoad(along(d), e.side); const size = e.s * Math.max(0.01, Math.min(1, d / (e.lord ? 70 : 28), (ROAD - d) / (e.lord ? 70 : 32)));
   if (!e.m) { const R = window.CMR.get(e.id); if (R) { e.m = window.CMR.mesh(R, 1, 1); e.R = R; e.m.material = R.dusk; e.m.setMatrixAt(0, new THREE.Matrix4()); e.m.castShadow = true; e.o.clear(); e.o.add(e.m); } }      // the sculpted model takes the place of the plain one as soon as it is there
   e.o.position.set(p3[0], p3[1], p3[2]); e.o.rotation.y = p3[3]; e.o.scale.setScalar(size);
-  if (e.m) { const u = d / (e.R.stride * e.s || 1), g = window.CMR.gait(e.R, u, 1); e.m.walk(0, u, 1); e.m.instanceColor.needsUpdate = true; lean.makeTranslation(0, g.h, 0); lean.elements[4] = g.lean; e.m.rotation.x = g.roll; e.m.setMatrixAt(0, lean); e.m.instanceMatrix.needsUpdate = true; return; }
+  if (e.m) { const u = d / (e.R.stride * e.s || 1), g = window.CMR.gait(e.R, u, 1); e.m.walk(0, u, 1); e.m.instanceColor.needsUpdate = true; lean.makeTranslation(0, g.h + 0.35, 0); lean.elements[4] = g.lean; e.m.rotation.x = g.roll; e.m.setMatrixAt(0, lean); e.m.instanceMatrix.needsUpdate = true; return; }
   if (c.step) {      // a foot on the ground stays where it is while the body goes by, then swings forward
     const u = d / (4 * c.step * e.s), w = Math.sin(u * TAU); for (const { m, l } of e.limbs) { const f = (u + l.half) % 1, q = (f - 0.5) * 2; m.position.x = l.at[0] + (f < 0.5 ? c.step * (1 - 4 * f) : c.step * (2 * q * q * (3 - 2 * q) - 1)); m.position.y = l.at[1] + (f < 0.5 ? 0 : c.lift * Math.sin(q * Math.PI)); }
     e.top.position.y = c.lift * 0.45 * Math.abs(w); e.top.rotation.x = (e.id === 'loup' ? 0.03 : 0.07) * w;
@@ -7740,7 +7754,7 @@ const flow = { tex: null, mesh: null, lay: null }; flow.tex = (() => {
   // two broad arrowheads, one behind the other, pointing the way the raiders go: one pair every 650 units, so that four or five are in sight at a time
   const ca = document.createElement('canvas'); ca.width = 128; ca.height = 1024; const y2 = ca.getContext('2d'); y2.lineCap = y2.lineJoin = 'round';
   for (const [y, a] of [[480, 1], [510, 0.55]]) { y2.beginPath(); y2.moveTo(26, y + 35); y2.lineTo(64, y); y2.lineTo(102, y + 35); y2.strokeStyle = 'rgba(60,26,10,' + 0.4 * a + ')'; y2.lineWidth = 21; y2.stroke(); y2.strokeStyle = 'rgba(255,236,196,' + 0.95 * a + ')'; y2.lineWidth = 12; y2.stroke(); }
-  const ta = new THREE.CanvasTexture(ca); ta.wrapS = ta.wrapT = THREE.RepeatWrapping; ta.anisotropy = 8; const mat = new THREE.MeshBasicMaterial({ map: ta, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const ta = new THREE.CanvasTexture(ca); ta.wrapS = ta.wrapT = THREE.RepeatWrapping; ta.anisotropy = 8; const mat = new THREE.MeshBasicMaterial({ map: ta, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   flow.lay = () => {
   if (flow.mesh) { scene.remove(flow.mesh); flow.mesh.geometry.dispose(); }
   const p = [], uv = [], H = W.CHAN / 2 - 2;
@@ -7751,7 +7765,8 @@ const flow = { tex: null, mesh: null, lay: null }; flow.tex = (() => {
   if (W.key) W.ROADS.forEach(r => { strip(r.X, r.Y, 1); laid.push(r); }); else { strip(W.PX, W.PY, 5); for (let k = 0; k < W.ZONES - 1; k++) strip(W.INLETS[k].X, W.INLETS[k].Y, 5); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const g2 = g.clone(), u2 = g2.attributes.uv; for (let i = 0; i < u2.count; i++) u2.setY(i, u2.getY(i) / 5);
-  g.dispose(); const m2 = new THREE.Mesh(g2, mat); m2.position.y = 0.4; m2.renderOrder = 2; scene.add(m2); flow.mesh = m2;
+  g.dispose(); const m2 = new THREE.Mesh(g2, mat); m2.position.y = -0.55;      // almost on the ground: higher, the arrows would cover the feet of those who walk on them
+  m2.renderOrder = 2; scene.add(m2); flow.mesh = m2;
   };
   return ta;
 })();
@@ -7786,7 +7801,7 @@ class RichPool {
   grow(cap) { const o = this.m, m = CMR.mesh(this.R, Math.max(0, this.lod), cap); this.cap = cap; m.castShadow = true; if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } scene.add(m); this.m = m; }
   put(x, h, y, yaw, s, col, head, back, sy, tilt, stride, pace, lean) {
     if (this.n >= this.cap) this.grow(this.cap * 2); const i = this.n++, c = Math.cos(yaw), n = Math.sin(yaw), tc = tilt ? Math.cos(tilt) : 1, ts = tilt ? Math.sin(tilt) : 0, e = this.m.instanceMatrix.array, o = i * 16;
-    e[o] = c * s * tc; e[o + 1] = ts * s; e[o + 2] = n * s * tc; e[o + 3] = 0; e[o + 4] = -c * ts * s; e[o + 5] = tc * s; e[o + 6] = -n * ts * s; e[o + 7] = 0; e[o + 8] = -n * s; e[o + 9] = 0; e[o + 10] = c * s; e[o + 11] = 0; e[o + 12] = x; e[o + 13] = h; e[o + 14] = y; e[o + 15] = 1; if (lean) { e[o + 4] += c * lean * s; e[o + 6] += n * lean * s; } this.m.walk(i, stride || 0, pace == null ? 1 : pace);
+    e[o] = c * s; e[o + 1] = 0; e[o + 2] = n * s; e[o + 3] = 0; e[o + 4] = -n * ts * s; e[o + 5] = tc * s; e[o + 6] = c * ts * s; e[o + 7] = 0; e[o + 8] = -n * tc * s; e[o + 9] = -ts * s; e[o + 10] = c * tc * s; e[o + 11] = 0; e[o + 12] = x; e[o + 13] = h; e[o + 14] = y; e[o + 15] = 1; if (lean) { e[o + 4] += c * lean * s; e[o + 6] += n * lean * s; } this.m.walk(i, stride || 0, pace == null ? 1 : pace);
   }
   end() { const l = fineness(), m = this.m; if (l !== this.lod) { this.lod = l; m.geometry = this.R.lods[l]; } m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 }
