@@ -472,7 +472,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   <div class="row"><button id="aYes" class="primary"></button><button id="aNo">Annuler</button></div>
 </dialog>
 
-<script>window.CMRICH=["gobelin"]</script>
+<script>window.CMRICH=["arbre","archimage","ardent","baliste","bombarde","builder","chamane","diablotin","forge","foudre","garde","gargouille","givre","gobelin","golem","keep","kerb","liche","maudit","moulin","necromant","nuee","orgue","pine","sanctuaire","seigneur","spectre","sylve","titan","tree","troll"]</script>
 <script>
 // ===== Colours and a few drawing helpers shared by every module. No DOM here. =====
 window.CMP = (() => {
@@ -7113,17 +7113,18 @@ function mesh(L, b) {
 }
 const SWING = `
 #if defined( USE_INSTANCING ) || defined( WALK )
-  attribute vec2 follow; uniform vec4 limbA[8]; uniform vec4 limbB[8];
+  attribute vec2 follow; attribute vec4 own; uniform vec4 limbA[8]; uniform vec4 limbB[8];
   #ifdef USE_INSTANCING_COLOR
     #define STRIDE instanceColor.x
     #define PACE instanceColor.y
   #else
     #define STRIDE 0.
     #define PACE 0.
+    #define instanceColor vec3(0.)
   #endif
   // limbA: hinge, when in the stride. limbB: swing, share of the stride spent on the ground (0: an arm, that only swings), bend of the knee, height of the knee
   vec2 swing() {
-    int k = int(follow.x + 0.5); float u = fract(STRIDE + limbA[k].w), on = limbB[k].y, a = limbB[k].x * cos(u * 6.2831853), b = 0.;
+    int k = int(follow.x + 0.5); if (k > 6) return vec2(0.); float u = fract(STRIDE + limbA[k].w), on = limbB[k].y, a = limbB[k].x * cos(u * 6.2831853), b = 0.;
     if (on > 0.) { if (u < on) { a = limbB[k].x * cos(3.14159265 * u / on); b = limbB[k].z * 0.16 * sin(3.14159265 * u / on); } else { float t = (u - on) / (1. - on); a = -limbB[k].x * cos(3.14159265 * t); b = limbB[k].z * pow(sin(3.14159265 * pow(t, 0.62)), 1.1); } }
     return vec2(a, -b) * PACE * follow.y;
   }
@@ -7132,7 +7133,9 @@ const SWING = `
   // the ankle: a foot that carries stays flat on the ground, a foot in the air lets its toes hang a little
   float sole(vec3 p) { int k = int(follow.x + 0.5); float h = limbB[k].w; return limbB[k].y > 0. ? smoothstep(h * 0.56, h * 0.34, p.y) : 0.; }
   float ankle(vec2 w) { int k = int(follow.x + 0.5); float u = fract(STRIDE + limbA[k].w), on = limbB[k].y, t = u < on ? 0. : sin(3.14159265 * (u - on) / max(0.01, 1. - on)); return -(w.x + w.y) * (1. - 0.45 * t); }
-  void limb(inout vec3 p) { int k = int(follow.x + 0.5); vec2 w = swing(); vec2 q = vec2(limbA[k].x, limbB[k].w), f = vec2(q.x, q.y * 0.45); float s = shin(p); p.xy = f + spin(p.xy - f, ankle(w) * sole(p)); p.xy = q + spin(p.xy - q, w.y * s); p.xy = limbA[k].xy + spin(p.xy - limbA[k].xy, w.x); }
+  // limb 7 is the head of a tower: it turns towards the target and recoils. own: the colour of the player, and where the head looks
+  void head(inout vec3 p) { if (follow.x > 6.5) { float a = own.w * follow.y, c = cos(a), s = sin(a); p.xz = vec2(c * p.x - s * p.z, s * p.x + c * p.z); } }
+  void limb(inout vec3 p) { int k = int(follow.x + 0.5); vec2 w = swing(); vec2 q = vec2(limbA[k].x, limbB[k].w), f = vec2(q.x, q.y * 0.45); float s = shin(p); p.xy = f + spin(p.xy - f, ankle(w) * sole(p)); p.xy = q + spin(p.xy - q, w.y * s); p.xy = limbA[k].xy + spin(p.xy - limbA[k].xy, w.x); head(p); if (k > 6) p.x -= cos(own.w) * instanceColor.z * follow.y, p.z -= sin(own.w) * instanceColor.z * follow.y; }
 #endif
 `;
 // the sky and the ground that shine on metal and wet skin: a small painted room, blurred once for all
@@ -7144,9 +7147,9 @@ function room(gl) {
 }
 function matter(D, t) {
   const set = { limbA: { value: [] }, limbB: { value: [] } }; for (let i = 0; i < 8; i++) { const l = D.limbs[i] || [0, 0, 0, 0, 0, 0, 0, 0]; set.limbA.value.push(new THREE.Vector4(l[0], l[1], l[2], l[4])); set.limbB.value.push(new THREE.Vector4(l[3], l[5], l[6], l[7])); }
-  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n { vec2 w = swing(); objectNormal.xy = spin(objectNormal.xy, w.x + w.y * shin(position) + ankle(w) * sole(position)); }\n#endif'); };
+  const walk = s => { Object.assign(s.uniforms, set); s.vertexShader = SWING + s.vertexShader.replace('#include <color_vertex>', '').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n limb(transformed);\n#endif').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n { vec2 w = swing(); objectNormal.xy = spin(objectNormal.xy, w.x + w.y * shin(position) + ankle(w) * sole(position)); head(objectNormal); }\n#endif'); };
   const make = shine => { const m = new THREE.MeshStandardMaterial({ map: t[0], normalMap: t[1], roughnessMap: t[2], metalnessMap: t[2], roughness: 1, metalness: 1, envMap: env, envMapIntensity: shine });
-  m.onBeforeCompile = s => { walk(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * texture2D( roughnessMap, vRoughnessMapUv ).r;')
+  m.onBeforeCompile = s => { walk(s); s.vertexShader = 'varying vec3 vTeam;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vTeam = own.rgb;\n#include <begin_vertex>'); s.fragmentShader = 'varying vec3 vTeam;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vTeam, clamp((1. - diffuseColor.a) * 2., 0., 1.)); diffuseColor.a = 1.;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * texture2D( roughnessMap, vRoughnessMapUv ).r;')
     .replace('#include <opaque_fragment>', `{ float edge = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); outgoingLight += diffuseColor.rgb * vec3(.95, 1., 1.15) * edge * (.35 + .65 * saturate(dot(normal, up) + .3)) * 1.4 * envMapIntensity; }\n#include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'rich'; return m; }, d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = walk; d.customProgramCacheKey = () => 'rich-shadow'; return [make(shine), make(0.14), d];
 }
@@ -7172,7 +7175,10 @@ return {
   // what the whole body does at this point of the stride: lowest when a foot carries it, up between two steps, leaning forward, swaying from one leg to the other
   gait(R, u, k) { const a = (u - R.on / 2) * Math.PI * 2; GAIT.h = k * R.hop * (0.5 - 0.5 * Math.cos(a * 2)); if (R.low) { const t = (u - Math.floor(u)) * TICKS, i = t | 0, f = t - i; GAIT.h = Math.max(GAIT.h, -Math.min(R.low[i % TICKS], R.low[(i + 1) % TICKS])); } GAIT.roll = k * ROLL * Math.cos(a); GAIT.lean = k * R.lean; return GAIT; },
   // n copies drawn together. walk(i, stride from 0 to 1, how much it moves)
-  mesh(R, lod, n) { const m = new THREE.InstancedMesh(R.lods[lod], R.mat, n); m.customDepthMaterial = R.shade; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.walk = (i, u, k) => { const a = m.instanceColor.array; a[i * 3] = u - Math.floor(u); a[i * 3 + 1] = k; }; return m; }
+  // m.fine(l) changes the fineness, m.own(i, colour, head's angle, recoil) is for towers and for the builder
+  mesh(R, lod, n) { const own = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(1), 4); own.setUsage(THREE.DynamicDrawUsage);
+    const lods = R.lods.map(g => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setAttribute('own', own); q.setIndex(g.index); q.boundingBox = g.boundingBox; q.boundingSphere = g.boundingSphere; return q; });
+    const m = new THREE.InstancedMesh(lods[lod], R.mat, n); m.ownArr = own; for (let i = 3; i < n * 4; i += 4) own.array[i] = 0; m.fine = l => { m.geometry = lods[l]; }; m.own = (i, c, a, back) => { const o = own.array; if (c) { o[i * 4] = c.r; o[i * 4 + 1] = c.g; o[i * 4 + 2] = c.b; } o[i * 4 + 3] = a || 0; m.instanceColor.array[i * 3 + 2] = back || 0; }; m.customDepthMaterial = R.shade; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.walk = (i, u, k) => { const a = m.instanceColor.array; a[i * 3] = u - Math.floor(u); a[i * 3 + 1] = k; }; return m; }
 };
 })();
 </script>
@@ -7184,6 +7190,8 @@ window.CMTITLE = function (THREE, gl, M, lit, bright) {
 const TAU = Math.PI * 2, scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera(30, 1, 10, 10000), rnd = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 const HAZE = '#3a2a44'; scene.fog = new THREE.Fog(HAZE, 900, 3600);
 const group = (g, col) => { const o = new THREE.Group(); for (const k in g) { const m = new THREE.Mesh(g[k], k === 'glow' ? bright : k === 'team' && col ? new THREE.MeshLambertMaterial({ vertexColors: true, color: col }) : lit); m.castShadow = k !== 'glow'; m.receiveShadow = k !== 'glow'; o.add(m); } scene.add(o); return o; };
+// what stands still on the picture takes its sculpted shape as soon as it is there
+const CMR = window.CMR, dress = (o, name, col) => { const be = R => { const m = CMR.mesh(R, 0, 1); m.material = R.dusk; m.setMatrixAt(0, new THREE.Matrix4()); m.walk(0, 0, 0); m.own(0, new THREE.Color(col || '#ffffff')); m.castShadow = m.receiveShadow = true; o.clear(); o.add(m); }; if (!CMR.has(name)) return o; const R = CMR.get(name); if (R) be(R); else { CMR.ask(name); CMR.when((id, Q) => { if (id === name) be(Q); }); } return o; };
 const at = (o, x, y, z, turn, s) => { o.position.set(x, y, z); o.rotation.y = turn || 0; o.scale.setScalar(s || 1); return o; };
 
 // the sky: embers near the ground, night above
@@ -7218,20 +7226,21 @@ function onRoad(s, side) {
   const a = A0 + Math.max(0, s) * TAU, r = radius(Math.max(0, s)) + (side || 0), y = Math.max(0, s) * RISE, back = s < 0 ? -s : 0, tx = -Math.sin(a), tz = Math.cos(a);
   p3[0] = HX + r * Math.cos(a) - tx * back * LEAD / WAY * 10; p3[1] = y; p3[2] = r * Math.sin(a) - tz * back * LEAD / WAY * 10; p3[3] = Math.atan2(-tz, tx); return p3;
 }
-const keep = at(group(M.other('keep'), '#2f6fd0'), HX, UP - 2, 0, 0.5, 1.75);
-for (const [id, s, d, col, turn = 1.2] of [['garde', 2.02, -60, '#2f6fd0'], ['sylve', 1.86, -62, '#3f9a4a'], ['bombarde', 1.12, -60, '#e3a92f'], ['givre', 0.93, -60, '#3f9a4a'], ['baliste', 0.2, -56, '#2f6fd0', 0.1], ['foudre', 1.3, -60, '#3f9a4a']]) { onRoad(s, d); const r = Math.hypot(p3[0] - HX, p3[2]); at(group(M.tower(id), col), p3[0], height(r, Math.atan2(p3[2], p3[0] - HX)) - 5, p3[2], p3[3] + turn, 1.05); }
-onRoad(-0.115); const GX = p3[0], GZ = p3[2], GA = -p3[3]; const gate = at(group(M.other('portal')), GX, 0, GZ, p3[3], 1.9);
-for (let i = 0; i < 9; i++) { const a = GA + 0.9 + i * (TAU - 1.8) / 8, r = 128 + 40 * rnd(i, 4); at(group(M.other('spike')), GX + r * Math.cos(a), 0, GZ + r * Math.sin(a), i * 1.7, 1 + 0.8 * rnd(i, 7)); }
+const keep = at(dress(group(M.other('keep'), '#2f6fd0'), 'keep', '#2f6fd0'), HX, UP - 2, 0, 0.5, 1.75);
+for (const [id, s, d, col, turn = 1.2] of [['garde', 2.02, -60, '#2f6fd0'], ['sylve', 1.86, -62, '#3f9a4a'], ['bombarde', 1.12, -60, '#e3a92f'], ['givre', 0.93, -60, '#3f9a4a'], ['baliste', 0.2, -56, '#2f6fd0', 0.1], ['foudre', 1.3, -60, '#3f9a4a']]) { onRoad(s, d); const r = Math.hypot(p3[0] - HX, p3[2]); at(dress(group(M.tower(id), col), id, col), p3[0], height(r, Math.atan2(p3[2], p3[0] - HX)) - 5, p3[2], p3[3] + turn, 1.05); }
+onRoad(-0.115); const GX = p3[0], GZ = p3[2], GA = -p3[3]; const gate = at(dress(group(M.other('portal')), 'portal'), GX, 0, GZ, p3[3], 1.9);
+for (let i = 0; i < 9; i++) { const a = GA + 0.9 + i * (TAU - 1.8) / 8, r = 128 + 40 * rnd(i, 4); at(dress(group(M.other('spike')), 'spike'), GX + r * Math.cos(a), 0, GZ + r * Math.sin(a), i * 1.7, 1 + 0.8 * rnd(i, 7)); }
 const flames = []; for (let i = 0; i < 16; i++) { const f = group(M.other('tongue')); flames.push(f); }
 const fire = new THREE.PointLight('#ff7a2a', 9, 620, 0.9); fire.position.set(GX + 60 * Math.cos(GA), 90, GZ + 60 * Math.sin(GA)); scene.add(fire);
 const lamp = new THREE.PointLight('#ffc36a', 3.4, 330, 0.8); lamp.position.set(HX + 60, UP + 60, 110); scene.add(lamp);
-const torches = []; for (let i = 0; i < 9; i++) { onRoad(0.16 + i * 0.27, 38); torches.push(at(group(M.other('torch')), p3[0], height(Math.hypot(p3[0] - HX, p3[2]), Math.atan2(p3[2], p3[0] - HX)) - 2, p3[2], 0, 1.25)); }
+const torches = []; for (let i = 0; i < 9; i++) { onRoad(0.16 + i * 0.27, 38); torches.push(at(dress(group(M.other('torch')), 'torch'), p3[0], height(Math.hypot(p3[0] - HX, p3[2]), Math.atan2(p3[2], p3[0] - HX)) - 2, p3[2], 0, 1.25)); }
 
 // ---------- the forest, all in one batch, and the mountains behind
 {
   const spots = []; for (let i = 0; i < 2600 && spots.length < 900; i++) { const x = -1700 + 3900 * rnd(i, 11), z = -1900 + 2560 * rnd(i, 12), r = Math.hypot(x - HX, z); if (r < 470 || Math.hypot(x - GX, z - GZ) < 230 || (z > 250 && x > -300 && x < 760)) continue; spots.push([x, z, 34 + 34 * rnd(i, 13), rnd(i, 14) * TAU]); }
   const g = M.other('pine'), k = Object.keys(g)[0], m = new THREE.InstancedMesh(g[k], lit, spots.length), o = new THREE.Object3D(); spots.forEach((s, i) => { o.position.set(s[0], 0, s[1]); o.rotation.y = s[3]; o.scale.set(s[2], s[2] * 1.5, s[2]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.frustumCulled = false; scene.add(m);
-  for (let i = 0; i < 15; i++) at(group(M.other('crag')), -2300 + i * 340 + 120 * rnd(i, 21), -40, -2300 - 500 * rnd(i, 22), i * 1.9, 3.4 + 2.6 * rnd(i, 23)).scale.y *= 0.55;
+  const be = R => { const q = CMR.mesh(R, 1, spots.length); q.material = R.dusk; q.instanceMatrix.array.set(m.instanceMatrix.array); scene.remove(m); scene.add(q); }; CMR.ask('pine'); if (CMR.get('pine')) be(CMR.get('pine')); else CMR.when((id, R) => { if (id === 'pine') be(R); });
+  for (let i = 0; i < 15; i++) at(dress(group(M.other('crag')), 'crag'), -2300 + i * 340 + 120 * rnd(i, 21), -40, -2300 - 500 * rnd(i, 22), i * 1.9, 3.4 + 2.6 * rnd(i, 23)).scale.y *= 0.55;
 }
 // ---------- the horde on the road: the big ones among the small
 // Everyone walks at the same pace, one behind the other, each with the room his own size asks for: nobody can catch up with anybody, so nobody walks through anybody.
@@ -7252,7 +7261,7 @@ function cut(id) {
   let front = 0, back = 0; for (const k in M.foe(id)) { const q = M.foe(id)[k].boundingBox; front = Math.max(front, q.max.x); back = Math.max(back, -q.min.x); }
   return cuts[id] = { g, limbs, step, lift, front, back };
 }
-const horde = []; for (let i = 0; i < 37; i++) { if (i === 3) horde.push({ id: 'seigneur' }); horde.push({ id: LIST[i % LIST.length] }); }
+for (const id of LIST.concat('seigneur')) window.CMR.ask(id); const horde = []; for (let i = 0; i < 37; i++) { if (i === 3) horde.push({ id: 'seigneur' }); horde.push({ id: LIST[i % LIST.length] }); }
 {
   let need = 0; horde.forEach((e, i) => {
     const c = cut(e.id), o = new THREE.Group(), top = group(c.g); e.c = c; e.o = o; e.s = BIG[e.id] || 1.2; e.top = top; o.add(top); scene.add(o); e.lord = e.id === 'seigneur'; e.side = e.lord ? 5 : BIG[e.id] ? 0 : 7 * (rnd(i, 31) * 2 - 1);
@@ -7774,39 +7783,47 @@ flow.lay();
 
 // ---------- batches: all the copies of one model are drawn together
 const TINT = {}; const tint = c => TINT[c] || (TINT[c] = new THREE.Color(c));
-const pools = [];
+const pools = [], CMR = window.CMR; CMR.start(THREE, gl);
+// A batch begins with the plain model. When the sculpted one of the same name arrives (rich.js), it takes its place on the spot: one skin with its pictures, limbs that walk, a head that turns.
 class Pool {
-  constructor(parts, cap, opt) { this.p = []; this.n = 0; this.cap = cap; this.opt = opt || {}; for (const k in parts) this.p.push({ k, g: parts[k], m: null }); this.grow(cap); pools.push(this); }
-  grow(cap) { this.cap = cap; for (const a of this.p) { const o = a.m, m = new THREE.InstancedMesh(a.g, a.k === 'glow' ? bright : lit, cap); m.frustumCulled = false; m.castShadow = a.k !== 'glow' && !this.opt.flat; m.receiveShadow = !!this.opt.shade; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (a.k === 'team') { m.setColorAt(0, tint('#ffffff')); } if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); if (o.instanceColor) m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } scene.add(m); a.m = m; } }
+  constructor(parts, cap, opt, name) { this.name = name; this.R = null; this.tall = 30; this.p = []; this.n = 0; this.cap = cap; this.opt = opt || {}; for (const k in parts) this.p.push({ k, g: parts[k], m: null }); this.grow(cap); pools.push(this); const R = name && CMR.get(name); if (R) this.be(R); }
+  be(R) {
+    const a = this.p[0], n = a.m.count, teams = this.p.find(q => q.k === 'team'); this.R = R; this.lod = 1; const m = this.m = CMR.mesh(R, 1, this.cap); m.castShadow = !this.opt.flat; m.receiveShadow = !!this.opt.shade; m.instanceMatrix.array.set(a.m.instanceMatrix.array); if (teams && teams.m.instanceColor) for (let i = 0; i < n; i++) { const c = teams.m.instanceColor.array; m.own(i, { r: c[i * 3], g: c[i * 3 + 1], b: c[i * 3 + 2] }); }
+    for (const q of this.p) { scene.remove(q.m); q.m.dispose(); } this.p = []; scene.add(m); const e = m.instanceMatrix.array; if (n) this.tall = R.h * Math.hypot(e[4], e[5], e[6]); m.count = n; m.visible = n > 0; if (this.opt.many) { this.all = e.slice(0, n * 16); this.fresh = true; }
+  }
+  grow(cap) { this.cap = cap; if (this.R) { const o = this.m, m = CMR.mesh(this.R, this.lod, cap); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.instanceMatrix.array.set(o.instanceMatrix.array); m.instanceColor.array.set(o.instanceColor.array); m.ownArr.array.set(o.ownArr.array); scene.remove(o); o.dispose(); scene.add(m); this.m = m; return; } for (const a of this.p) { const o = a.m, m = new THREE.InstancedMesh(a.g, a.k === 'glow' ? bright : lit, cap); m.frustumCulled = false; m.castShadow = a.k !== 'glow' && !this.opt.flat; m.receiveShadow = !!this.opt.shade; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (a.k === 'team') { m.setColorAt(0, tint('#ffffff')); } if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); if (o.instanceColor) m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } scene.add(m); a.m = m; } }
   // yaw is the game's angle; hy, hx: the head's own yaw and recoil; tilt rolls the model along its heading
-  put(x, h, y, yaw, s, col, head, back, sy, tilt) {
+  put(x, h, y, yaw, s, col, head, back, sy, tilt, stride, pace, lean) {
     if (this.n >= this.cap) this.grow(this.cap * 2);
     const i = this.n++;
+    if (this.R) {
+      const c = Math.cos(yaw), n = Math.sin(yaw), tc = tilt ? Math.cos(tilt) : 1, ts = tilt ? Math.sin(tilt) : 0, e = this.m.instanceMatrix.array, o = i * 16, v = sy || s;
+      e[o] = c * s; e[o + 1] = 0; e[o + 2] = n * s; e[o + 3] = 0; e[o + 4] = -n * ts * v; e[o + 5] = tc * v; e[o + 6] = c * ts * v; e[o + 7] = 0; e[o + 8] = -n * tc * s; e[o + 9] = -ts * s; e[o + 10] = c * tc * s; e[o + 11] = 0; e[o + 12] = x; e[o + 13] = h; e[o + 14] = y; e[o + 15] = 1; if (lean) { e[o + 4] += c * lean * s; e[o + 6] += n * lean * s; }
+      this.m.walk(i, stride || 0, pace == null ? 1 : pace); this.m.own(i, col ? tint(col) : null, head != null ? head - yaw : 0, back || 0); this.tall = this.R.h * v; return;
+    }
     for (const a of this.p) {
       const w = a.k === 'head' && head != null ? head : yaw, c = Math.cos(w), n = Math.sin(w), bx = a.k === 'head' && back ? back * s : 0, e = a.m.instanceMatrix.array, o = i * 16, v = sy || s, tc = tilt ? Math.cos(tilt) : 1, ts = tilt ? Math.sin(tilt) : 0;
       e[o] = c * s * tc; e[o + 1] = ts * s; e[o + 2] = n * s * tc; e[o + 3] = 0; e[o + 4] = -c * ts * v; e[o + 5] = tc * v; e[o + 6] = -n * ts * v; e[o + 7] = 0; e[o + 8] = -n * s; e[o + 9] = 0; e[o + 10] = c * s; e[o + 11] = 0; e[o + 12] = x - c * bx; e[o + 13] = h; e[o + 14] = y - n * bx; e[o + 15] = 1;
       if (a.k === 'team' && col) a.m.setColorAt(i, tint(col));
     }
   }
-  end() { for (const a of this.p) { a.m.count = this.n; a.m.visible = this.n > 0; if (this.n) { a.m.instanceMatrix.needsUpdate = true; if (a.m.instanceColor) a.m.instanceColor.needsUpdate = true; } } }
+  // once a picture: how fine, now that the camera may have moved, also for what never moves
+  // what never moves and comes by the thousand (forest, kerbs): only the copies near the screen are handed to the card
+  sift() {
+    const R = Math.max(420, Math.max(cw, ch / SIN) / cam.z * 0.62) * 1.35 + 160, k = this.sifted; if (k && !this.fresh && Math.abs(k[0] - cam.x) < 60 && Math.abs(k[1] - cam.y) < 60 && Math.abs(k[2] / R - 1) < 0.05) return;
+    const A = this.all, e = this.m.instanceMatrix.array, q = R + 60; let n = 0; for (let i = 0; i < this.n; i++) { const o = i * 16; if (Math.abs(A[o + 12] - cam.x) > q || Math.abs(A[o + 14] - cam.y) > q * 1.25) continue; for (let j = 0; j < 16; j++) e[n * 16 + j] = A[o + j]; n++; }
+    this.sifted = [cam.x, cam.y, R]; this.fresh = false; this.m.count = n; this.m.visible = n > 0; this.m.instanceMatrix.needsUpdate = true;
+  }
+  tune() { if (!this.R) return; if (this.opt.many && this.all) this.sift(); const l = fineness(this.tall); if (l !== this.lod) { this.lod = l; this.m.fine(l); } }
+  end() { if (this.R) { const m = this.m; if (this.opt.many) { this.all = m.instanceMatrix.array.slice(0, this.n * 16); this.fresh = true; } m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = m.ownArr.needsUpdate = true; } return; } for (const a of this.p) { a.m.count = this.n; a.m.visible = this.n > 0; if (this.n) { a.m.instanceMatrix.needsUpdate = true; if (a.m.instanceColor) a.m.instanceColor.needsUpdate = true; } } }
 }
 // The game takes 30 steps a second, the screen shows many more pictures: everything that moves is drawn between its last two steps, or it would jerk.
 let part = 1; const JUMP = 90, mix = (a, b) => a == null || Math.abs(b - a) > JUMP ? b : a + (b - a) * part;
 function note(S) { for (const e of S.enemies) e._pd = e.d; for (const s of S.shots) { s._px = s.x; s._py = s.y; } for (const s of S.seats) if (s) { s._px = s.wx; s._py = s.wy; } }
-// the same batch, for a sculpted model: one skin with its pictures, limbs that walk, and a mesh as fine as the eye can tell at this distance and as the chosen quality allows
-const CMR = window.CMR; CMR.start(THREE, gl);
-const fineness = () => { const px = cam.z * DPR, q = G.opt.quality; return q === 'low' ? 2 : px > (q === 'high' ? 1.7 : 3.4) ? 0 : px > (q === 'high' ? 0.5 : 0.9) ? 1 : 2; };
-class RichPool {
-  constructor(R, cap) { this.R = R; this.n = 0; this.lod = -1; this.grow(cap); pools.push(this); }
-  grow(cap) { const o = this.m, m = CMR.mesh(this.R, Math.max(0, this.lod), cap); this.cap = cap; m.castShadow = true; if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } scene.add(m); this.m = m; }
-  put(x, h, y, yaw, s, col, head, back, sy, tilt, stride, pace, lean) {
-    if (this.n >= this.cap) this.grow(this.cap * 2); const i = this.n++, c = Math.cos(yaw), n = Math.sin(yaw), tc = tilt ? Math.cos(tilt) : 1, ts = tilt ? Math.sin(tilt) : 0, e = this.m.instanceMatrix.array, o = i * 16;
-    e[o] = c * s; e[o + 1] = 0; e[o + 2] = n * s; e[o + 3] = 0; e[o + 4] = -n * ts * s; e[o + 5] = tc * s; e[o + 6] = c * ts * s; e[o + 7] = 0; e[o + 8] = -n * tc * s; e[o + 9] = -ts * s; e[o + 10] = c * tc * s; e[o + 11] = 0; e[o + 12] = x; e[o + 13] = h; e[o + 14] = y; e[o + 15] = 1; if (lean) { e[o + 4] += c * lean * s; e[o + 6] += n * lean * s; } this.m.walk(i, stride || 0, pace == null ? 1 : pace);
-  }
-  end() { const l = fineness(), m = this.m; if (l !== this.lod) { this.lod = l; m.geometry = this.R.lods[l]; } m.count = this.n; m.visible = this.n > 0; if (this.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
-}
+// how fine a sculpted model is drawn: as the eye can tell at this distance, for its size, and as the chosen quality allows
+const fineness = tall => { const px = cam.z * DPR * Math.sqrt(Math.max(0.3, tall / 32)), q = G.opt.quality; return q === 'low' ? 2 : px > (q === 'high' ? 1.7 : 3.4) ? 0 : px > (q === 'high' ? 0.5 : 0.9) ? 1 : 2; };
 const LOOK = l => l >= 5 ? '@3' : l >= 3 ? '@2' : '', grew = new Map();      // a tower changes its looks at level 3 and at level 5
-const towerP = ['', '@2', '@3'].flatMap(a => C.TOWERS.map(t => new Pool(M.tower(t.id + a), 24))), lookP = t => towerP[t.t + C.TOWERS.length * (t.l >= 5 ? 2 : t.l >= 3 ? 1 : 0)], foeP = C.FOES.map(f => new Pool(M.foe(f.id), f.boss ? 4 : 32));
+const towerP = ['', '@2', '@3'].flatMap(a => C.TOWERS.map(t => new Pool(M.tower(t.id + a), 24, null, t.id + a.slice(1)))), lookP = t => towerP[t.t + C.TOWERS.length * (t.l >= 5 ? 2 : t.l >= 3 ? 1 : 0)], foeP = C.FOES.map(f => new Pool(M.foe(f.id), f.boss ? 4 : 32, null, f.id));
 // the halo of a tower from level 3 on: a soft ring of light on the ground and a veil rising from it, one colour a level, from 3 to 8, the highest there is
 const HALO = ['#4fd0ff', '#ff2b3d', '#a53bff', '#ff7a10', '#ffd21f', '#ffffff'], halo = (() => {
   const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return new THREE.CanvasTexture(c); };
@@ -7817,17 +7834,20 @@ const HALO = ['#4fd0ff', '#ff2b3d', '#a53bff', '#ff7a10', '#ffd21f', '#ffffff'],
   return { start() { n = 0; }, put(t, beat) { if (n >= C.TOWERS_MAX) return; const c = cols[Math.min(t.l - 3, cols.length - 1)], s = 1 + 0.07 * beat; a.setMatrixAt(n, m.makeScale(s, 1, s).setPosition(t.x, 1.5, t.y)); b.setMatrixAt(n, m.makeScale(1 + 0.03 * beat, 1 + 0.16 * beat, 1 + 0.03 * beat).setPosition(t.x, 1, t.y)); a.setColorAt(n, c); b.setColorAt(n, c); n++; },
     end() { for (const q of [a, b]) { q.count = n; q.visible = n > 0; q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; } } };
 })();
-const P1 = (n, cap, opt) => new Pool(M.other(n), cap, opt), siteP = P1('site', 16), giltP = P1('gilt', 24), manP = P1('builder', 4);
+const P1 = (n, cap, opt) => { CMR.ask(n); return new Pool(M.other(n), cap, opt, n); }, siteP = P1('site', 16), giltP = P1('gilt', 24), manP = P1('builder', 4);
 const SHOT = { garde: ['arrow', 48], bombarde: ['bomb', 42], givre: ['shard', 40], sylve: ['arrow', 52], baliste: ['spear', 49], forge: ['flame', 40], foudre: ['bolt', 56], orgue: ['rocket', 42], archimage: ['orb', 103], titan: ['hammer', 52], arbre: ['leaf', 64] }, shotP = {}; for (const n of new Set(Object.values(SHOT).map(a => a[0]))) shotP[n] = P1(n, 24);
 const FH = {}; C.FOES.forEach((f, i) => { const g = M.foe(f.id); let h = 0; for (const k in g) h = Math.max(h, g[k].boundingBox.max.y); FH[i] = h; });
-CMR.when((id, R) => { const i = C.FID[id]; if (i == null) return; const o = foeP[i]; o.n = 0; o.end(); foeP[i] = new RichPool(R, C.FOES[i].boss ? 4 : 32); FH[i] = R.h; }); for (const f of C.FOES) CMR.ask(f.id);
+CMR.when((id, R) => { for (const p of pools) if (p.name === id) p.be(R); if (C.FID[id] != null) FH[C.FID[id]] = R.h; });
+// the sculpted models are fetched a little before they are needed: those on the road, those of this wave and of the next, and what they carry inside
+let asked = ''; const fetchFoe = t => { const F = C.FOES[t]; if (!F) return; CMR.ask(F.id); for (const q of [F.split, F.brood]) if (q) CMR.ask(q[0]); };
+function ahead(S) { for (const e of S.enemies) fetchFoe(e.t); for (const t of S.towers) { const id = C.TOWERS[t.t].id; CMR.ask(id); if (t.l >= 2) CMR.ask(id + '2'); if (t.l >= 4) CMR.ask(id + '3'); } const k = [S.run, S.wave, S.camp, S.phase].join(); if (k === asked) return; asked = k; for (const q of S.spawn) fetchFoe(q[0]); if (!S.sand) { try { for (const q of C.spawnList(S.wave + 1)) fetchFoe(q[0]); } catch (e) { /* past the last wave */ } } }
 const FLOAT = new Set(['spectre', 'liche', 'necromant', 'gargouille', 'ptero', 'sonde', 'mere', 'pleureuse', 'hurleuse', 'ombre', 'wyverne']), WHEELS = new Set(['chariot', 'belier', 'hydre', 'rouleur', 'gelee']);
 const FS = f => f.boss ? 1.25 : 1.3;
 
 let grow = null;
 const hs = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 // the forest and the shadows follow the quality chosen in the options
-const wild = P1('pine', 2600), QUAL = { low: [0, 0.4], mid: [1024, 0.7], high: [2048, 1] };
+const wild = P1('pine', 2600, { many: true }), QUAL = { low: [0, 0.4], mid: [1024, 0.7], high: [2048, 1] };
 function plant() { const f = QUAL[G.opt.quality][1]; wild.n = 0; if (W.key) { wild.end(); return; } CMD.firs(X0 - 500, X0 - 500, X1 + 500, X1 + 500, (x, y, r, s) => { if (hs(s, 9) < f) wild.put(x, 0, y, s, r * 1.2, null, null, 0, r * (1.15 + 0.5 * hs(s, 4))); }); wild.end(); }
 let lastQ = '';
 function quality() {
@@ -7840,7 +7860,7 @@ let GATES = CMD.things().gates; const tongueP = P1('tongue', 60);
 let stage = null, staged = 0;
 {
   const T = CMD.things();
-  const kinds = { palm: P1('fir', 200), tree: P1('tree', 100), bloom: P1('bloom', 200), bush: P1('bush', 150), rock: P1('rock', 150), kerb: P1('kerb', 1400, { shade: true }) }, keep = [];
+  const kinds = { palm: P1('fir', 200), tree: P1('tree', 100), bloom: P1('bloom', 200), bush: P1('bush', 150), rock: P1('rock', 150), kerb: P1('kerb', 1400, { shade: true, many: true }) }, keep = [];
   const wood = [kinds.palm, kinds.tree, kinds.bloom, kinds.bush, kinds.rock]; let was = -1;
   // the models that only grow in the lands of the campaign, made the first time one of them is needed
   const propP = {}, NATIVE = { tree: 'tree', bush: 'bush', rock: 'rock', fir: 'palm' }; let land = null;
@@ -7880,7 +7900,7 @@ let stage = null, staged = 0;
   };
 }
 // the citadel: as big as the lives that are left, down to nothing. Smaller in a run from before its squares were reserved, so that it does not swallow the towers there
-const hoard = new Pool(M.other('keep'), 1), camp = new Pool(M.other('camp'), 1); let castle = -1;
+const hoard = P1('keep', 1), camp = P1('camp', 1); let castle = -1;
 function drawKeep(S, dt) {
   const want = Math.max(0, Math.min(1, S.lives / (S.livesMax || 1))) * (S.towers.some(t => C.kept(t.p)) ? 1.2 : 2.5); castle = castle < 0 || G.reduced ? want : Math.abs(want - castle) < 0.002 ? want : castle + (want - castle) * Math.min(1, dt * 4);
   hoard.n = camp.n = 0; if (castle > 0.01) { if (W.key && C.LEVELS[W.key - 1].r !== 'plaine') camp.put(W.CX, 0, W.CY, 0, castle * 0.92); else hoard.put(W.CX, 0, W.CY, 0, castle * (W.key ? 0.84 : 1)); } hoard.end(); camp.end();
@@ -7899,7 +7919,8 @@ for (const m of [spots, twins]) { m.frustumCulled = false; m.count = 0; m.render
 const m4 = new THREE.Matrix4();
 // the tower in hand, seen through: green where it can stand, red where it cannot
 const okMat = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8dffa0', transparent: true, opacity: 0.62 }), noMat = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#ff6b5a', transparent: true, opacity: 0.62 }); let ghost = null, ghostT = -1;
-function ghostAt(t, x, y, ok) { if (ghostT !== t) { if (ghost) scene.remove(ghost); ghost = new THREE.Group(); const g = M.tower(C.TOWERS[t].id); for (const k in g) ghost.add(new THREE.Mesh(g[k], okMat)); scene.add(ghost); ghostT = t; } ghost.visible = true; ghost.position.set(x, 0, y); for (const m of ghost.children) m.material = ok ? okMat : noMat; }
+const plainOf = m => { const q = m.clone(); q.vertexColors = false; return q; }, okRich = plainOf(okMat), noRich = plainOf(noMat);
+function ghostAt(t, x, y, ok) { const RG = CMR.get(C.TOWERS[t].id), gk = RG ? t + 100 : t; if (ghostT !== gk) { if (ghost) scene.remove(ghost); ghost = new THREE.Group(); const g = RG ? { body: RG.lods[1] } : M.tower(C.TOWERS[t].id); for (const k in g) ghost.add(new THREE.Mesh(g[k], okMat)); scene.add(ghost); ghostT = gk; } ghost.visible = true; ghost.position.set(x, 0, y); for (const m of ghost.children) m.material = RG ? ok ? okRich : noRich : ok ? okMat : noMat; }
 
 function theme(d) { dark = d; PAL = d ? CP.night : CP.day; base = null; deep.material.color.set(!W.key ? PAL.sea : W.SEA === 'all' ? CMG.SEA : CMG.landOf().far); light(); }
 function light() {
@@ -7962,7 +7983,7 @@ function draw(dt, between) { part = between == null ? 1 : between;
   for (const p of towerP) p.end(); siteP.end(); giltP.end(); halo.end(); twins.count = tw; twins.visible = tw > 0; twins.instanceMatrix.needsUpdate = true; twins.material.opacity = 0.7 + 0.3 * Math.sin(timeS * 6);
 
   grow(S); drawKeep(S, dt);
-  for (const p of foeP) p.n = 0;
+  if (frameNo % 20 === 0) ahead(S); for (const p of foeP) p.n = 0;
   for (const e of S.enemies) {
     if (e.vo) { e.vo *= Math.pow(0.002, dt); if (Math.abs(e.vo) < 0.3) e.vo = 0; }
     const at = mix(e._pd, e.d) + (e.vo || 0); C.posAt(at, q3, e.o); const x = q3[0], y = q3[1], a = q3[2];
@@ -7982,7 +8003,8 @@ function draw(dt, between) { part = between == null ? 1 : between;
     const s = S.seats[k]; if (!s) continue; const f = W.FLAG[k];
     FLAGP.put(f[0], 0, f[1], G.reduced ? 0 : Math.sin(timeS * 2 + k) * 0.18, 1, SEATC[k]); if (inView(f[0], f[1])) labels.push([f[0], f[1], 92, s.name + (k === si ? ' (toi)' : s.on ? '' : ' (parti)'), 13]);
     let b = seen.get(k); if (!b || Math.hypot(b[0] - s.wx, b[1] - s.wy) > 260) seen.set(k, b = [s.wx, s.wy, 0]); const g = 1 - Math.exp(-dt * 16); b[0] += (mix(s._px, s.wx) - b[0]) * g; b[1] += (mix(s._py, s.wy) - b[1]) * g; b[2] += -b[2] * g;
-    manP.put(b[0], b[2] + (s.wd === 1 ? Math.abs(Math.sin(timeS * 13)) * 3 : 0), b[1], s.wa, 1.35, SEATC[k], s.wa, 0, 0, s.wd === 2 ? 0.16 * Math.sin(timeS * 15) : 0);
+    const MR = manP.R; if (MR && MR.stride) { const at = b[3] = (b[3] || 0) + Math.hypot(b[0] - (b[4] == null ? b[0] : b[4]), b[1] - (b[5] == null ? b[1] : b[5])); b[4] = b[0]; b[5] = b[1]; const u = at / (MR.stride * 1.35), go = s.wd === 1 ? 1 : 0; b[6] = (b[6] || 0) + (go - (b[6] || 0)) * Math.min(1, dt * 10); const g = CMR.gait(MR, u, b[6]); manP.put(b[0], b[2] + g.h * 1.35 * b[6], b[1], s.wa, 1.35, SEATC[k], null, 0, 0, s.wd === 2 ? 0.16 * Math.sin(timeS * 15) : g.roll, u, b[6], g.lean); }
+    else manP.put(b[0], b[2] + (s.wd === 1 ? Math.abs(Math.sin(timeS * 13)) * 3 : 0), b[1], s.wa, 1.35, SEATC[k], s.wa, 0, 0, s.wd === 2 ? 0.16 * Math.sin(timeS * 15) : 0);
     if (k === si && ui.man) { at(manR, b[0], b[1], 21); if (s.mx >= 0) at(goR, s.mx, s.my, 9 + 3 * Math.sin(timeS * 9)); }
   }
   manP.end(); FLAGP.end();
@@ -8006,7 +8028,7 @@ function draw(dt, between) { part = between == null ? 1 : between;
     shotP[d[0]].put(X, d[1] * (s.tw && s.tw.l >= 5 ? 1.45 : s.tw && s.tw.l >= 3 ? 1.2 : 1) * (1 - p) + 8 * p + Math.sin(p * Math.PI) * arc, Y, d[0] === 'hammer' ? timeS * 14 : Math.atan2(s.ty - s.y, s.tx - s.x), s.crit ? 1.35 : 1, null, null, 0, 0, d[0] === 'rocket' ? Math.cos(p * Math.PI) * 0.7 : 0);
   }
   for (const k in shotP) shotP[k].end();
-  gl.setClearColor(W.key ? CMG.landOf().far : PAL.sea, 1); gl.render(scene, eye); glass(S, dt, many, si, zd());
+  gl.setClearColor(W.key ? CMG.landOf().far : PAL.sea, 1); for (const p of pools) p.tune(); gl.render(scene, eye); glass(S, dt, many, si, zd());
   if (frameNo % 2 === 0) minimap(S, dt * 2);
 }
 const zd = () => cam.z;
@@ -8060,11 +8082,11 @@ function minimap(S, dt) {
 
 // ---------- portraits: one model alone, drawn into a small canvas of the page
 const booth = new THREE.Scene(), lens = new THREE.PerspectiveCamera(26, 1, 1, 2000), lamp = new THREE.DirectionalLight('#fff1d6', 2.6); lamp.position.set(-0.6, 1.2, 0.7); booth.add(new THREE.HemisphereLight('#ffffff', '#8a7a58', 1.9), lamp);
-const later = []; CMR.when(id => { for (let i = later.length - 1; i >= 0; i--) if (later[i][1] === id) { const a = later.splice(i, 1)[0]; if (a[2].isConnected && a[2]._shows === id) portrait(...a); } });      // drawn plain for want of better: drawn again when the sculpted model is there
+const later = []; CMR.when(id => { for (let i = later.length - 1; i >= 0; i--) if (later[i][1].replace('@', '') === id) { const a = later.splice(i, 1)[0]; if (a[2].isConnected && a[2]._shows === a[1]) portrait(...a); } });      // drawn plain for want of better: drawn again when the sculpted model is there
 function portrait(kind, id, canvas, col, turn) {
-  const X = kind === 'foe' ? CMR.get(id) : null; canvas._shows = id; if (!X && kind === 'foe' && CMR.has(id)) later.push([kind, id, canvas, col, turn]);
+  const nm = id.replace('@', ''), X = CMR.get(nm); canvas._shows = id; if (!X && CMR.has(nm)) { later.push([kind, id, canvas, col, turn]); CMR.ask(nm); }
   const n = canvas.width, g = kind === 'tower' ? M.tower(id) : kind === 'foe' ? M.foe(id) : M.other(id), grp = new THREE.Group(); if (cv.width < n || cv.height < n) return;
-  let h = 0, r = 0, lo = 0; if (X) { const m = CMR.mesh(X, canvas.width > 200 ? 0 : 1, 1), b = m.geometry.boundingBox; m.setMatrixAt(0, new THREE.Matrix4()); m.walk(0, 0, 0); h = b.max.y; lo = Math.min(0, b.min.y); r = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z); grp.add(m); } else for (const k in g) { const m = new THREE.Mesh(g[k], k === 'glow' ? bright : k === 'team' ? new THREE.MeshLambertMaterial({ vertexColors: true, color: col || '#e2432a' }) : lit), b = g[k].boundingBox; h = Math.max(h, b.max.y); lo = Math.min(lo, b.min.y); r = Math.max(r, b.max.x, -b.min.x, b.max.z, -b.min.z); grp.add(m); }
+  let h = 0, r = 0, lo = 0; if (X) { const m = CMR.mesh(X, canvas.width > 200 ? 0 : 1, 1), b = m.geometry.boundingBox; m.setMatrixAt(0, new THREE.Matrix4()); m.walk(0, 0, 0); m.own(0, tint(col || '#e2432a')); h = b.max.y; lo = Math.min(0, b.min.y); r = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z); grp.add(m); } else for (const k in g) { const m = new THREE.Mesh(g[k], k === 'glow' ? bright : k === 'team' ? new THREE.MeshLambertMaterial({ vertexColors: true, color: col || '#e2432a' }) : lit), b = g[k].boundingBox; h = Math.max(h, b.max.y); lo = Math.min(lo, b.min.y); r = Math.max(r, b.max.x, -b.min.x, b.max.z, -b.min.z); grp.add(m); }
   grp.rotation.y = turn == null ? -0.7 : turn; booth.add(grp); const R = kind === 'other' ? h * 0.42 : Math.max((h - lo) * 0.62, r * 0.98), mid = kind === 'other' ? h * 0.66 : (h + lo) / 2, D = R / Math.tan(13 * Math.PI / 180) * 1.12;
   lens.position.set(0, mid + D * 0.52, D * 0.86); lens.lookAt(0, mid, 0); lens.near = D * 0.1; lens.far = D * 4; lens.updateProjectionMatrix();
   gl.setClearColor(0, 0); gl.setScissorTest(true); gl.setViewport(0, 0, n, n); gl.setScissor(0, 0, n, n); gl.clear(); gl.render(booth, lens); gl.setScissorTest(false); gl.setViewport(0, 0, cv.width, cv.height);
