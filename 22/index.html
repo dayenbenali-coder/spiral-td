@@ -189,12 +189,11 @@ dialog button.primary:not(:disabled):hover,#over button.primary:not(:disabled):h
 #dCamp .dot.sel,#dCamp .dot:focus-visible{outline:3px solid #fff3d0;outline-offset:3px}
 #cpCard{position:absolute;width:320px;display:grid;gap:8px;padding:16px 18px;background:linear-gradient(rgba(21,26,46,.96),rgba(23,18,15,.97));border:1.5px solid #8a6330;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.65)}#cpCard[hidden],#cpCard [hidden]{display:none}
 #cpCard p{margin:0}#cpCard h3{margin:0;font-size:27px;line-height:1.05}#cpLand{color:#cdb88f;font-size:15px}#cpAutoL{display:flex;align-items:center;gap:8px}#cpAuto{width:20px;height:20px;accent-color:var(--acc)}
-#sand{position:absolute;left:12px;top:12px;width:272px;max-height:calc(100% - 24px);overflow-y:auto;padding:10px 12px;z-index:3;color:#f3ead4;background:linear-gradient(rgba(21,26,46,.95),rgba(23,18,15,.96));border:1.5px solid #8a6330;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);zoom:var(--text,1);scrollbar-color:#8a6330 transparent}#sand[hidden]{display:none}
+#sand{position:absolute;right:12px;top:62px;width:272px;max-height:calc(100% - 72px);overflow-y:auto;padding:10px 12px;z-index:3;color:#f3ead4;background:linear-gradient(rgba(21,26,46,.95),rgba(23,18,15,.96));border:1.5px solid #8a6330;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);zoom:var(--text,1);scrollbar-color:#8a6330 transparent}#sand[hidden]{display:none}
 #sand .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px}#sand h3{margin:0;font-size:24px;color:#f0c56a}#sand p{margin:10px 0 5px;font-size:14px;color:#cdb88f}#sand.fold #sBody{display:none}#sand.fold{width:auto}
 #sand button{background:rgba(36,28,20,.82);border:1.5px solid #8a6330;border-radius:7px;color:#f3ead4;padding:4px 8px;min-height:32px;font-size:14px}#sand button:hover{background:#8f2a1c;border-color:#e3a92f}#sand button.primary{background:#8f2a1c;border-color:#ffd25a}
 #sand .seg{display:flex;gap:4px;margin-bottom:4px}#sand .seg>*{flex:1;min-width:0}#sWave{font:700 17px/1.2 inherit;color:#f3ead4;background:#241c18;border:1.5px solid #8a6330;border-radius:7px;padding:3px 8px;text-align:center;color-scheme:dark}
 #sFoes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 8px}#sand #sFoes button{padding:0;min-height:0;aspect-ratio:1;overflow:hidden}#sFoes canvas{width:100%;height:100%;display:block}#sand #sFoes .boss{border-color:#e2523c}
-#dSand .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}#dSand .maps button{text-align:left}#dSand h3{margin:14px 0 6px}
 #cpFoes{display:flex;flex-wrap:wrap;gap:6px}#cpFoes:empty,#cpInfo:empty{display:none}#cpFoes .who{width:64px;text-align:center;font-size:12px;line-height:1.1;color:#cdb88f}#cpFoes canvas{width:56px;height:56px;display:block;margin:0 auto 2px;border:1.5px solid #6f5024;border-radius:8px;background:rgba(52,40,30,.72)}#cpFoes .boss{color:#ffb37a}#cpFoes .boss canvas{border-color:#e2523c}
 @media(max-width:700px){#cpTop{left:14px;top:12px;max-width:66vw}#cpTop h2{font-size:32px}#cpClose{right:12px;top:12px}#cpLore{left:14px;bottom:12px}#cpCard{width:280px}}
 dialog button.quiet,#crew button.quiet,#cList .who{background:none;border-color:transparent}
@@ -436,12 +435,6 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   <div id="cpTop"><h2 id="cpHead">Campagne</h2><div class="row"><button id="cpN">Normale</button><button id="cpH">Pas le droit à l’erreur</button></div><p id="cpNote"></p></div>
   <button id="cpClose" data-close>Fermer</button>
   <button id="cpLore">Histoire</button>
-</dialog>
-
-<dialog id="dSand">
-  <div class="dhead"><h2>Bac à sable</h2><button data-close>Annuler</button></div>
-  <p>Or et vies illimités, toutes les tours jusqu’au niveau 8, tous les monstres à volonté. Rien n’est gagné, rien n’est perdu : ni runes, ni record.</p>
-  <div id="sMaps"></div>
 </dialog>
 
 <dialog id="dLore" class="small">
@@ -9052,14 +9045,10 @@ function goWave() { const w = Math.max(1, Math.min(200, Math.round(+$('sWave').v
 $('sGo').onclick = goWave; $('sWave').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); goWave(); } };
 $('sKill').onclick = () => act({ o: 'K', w: 0 }); $('sRaze').onclick = async () => { if (await ask('Effacer toutes les tours ?', 'Le terrain sera vide.', 'Effacer')) { ui.sel = -1; act({ o: 'K', w: 1 }); } };
 $('sFold').onclick = () => { const o = $('sand').classList.toggle('fold'); $('sFold').textContent = o ? 'Ouvrir' : 'Réduire'; $('sFold').setAttribute('aria-expanded', String(!o)); };
-async function openSand(l) {
-  if (going() && !await ask('Ouvrir le bac à sable ?', 'La partie en cours s’arrête' + (others().length ? ' pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.', 'Ouvrir')) return;
-  $('dSand').close(); if (live()) { act({ o: 'Q' }); trackRun(); } ui.sel = -1; newRun(true, l, false, true); closeMenu(true);
-}
-$('mSand').onclick = () => {
-  const box = $('sMaps'); if (!box.children.length) { const add = (into, l, name) => { const b = el('button', '', name); b.onclick = () => openSand(l); into.append(b); }, one = el('div', 'maps'); box.append(el('h3', '', 'Carte d’origine'), one); add(one, 0, 'La spirale');
-    if (V.d3) for (const r in C.REGIONS) { const g = el('div', 'maps'); box.append(el('h3', '', C.REGIONS[r].name), g); for (const L of C.LEVELS) if (L.r === r) add(g, L.n, L.n + '. ' + L.name); } }
-  $('dSand').showModal();
+// always the spiral: it is there to try towers together, not to rehearse a level of the campaign
+$('mSand').onclick = async () => {
+  if (going() && !await ask('Ouvrir le bac à sable ?', (S.sand ? 'Celui qui est ouvert sera vidé' : 'La partie en cours s’arrête' + (others().length ? ' pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises') + '.', 'Ouvrir')) return;
+  if (live()) { act({ o: 'Q' }); trackRun(); } ui.sel = -1; newRun(true, 0, false, true); closeMenu(true);
 };
 // ---------- the campaign: the whole road on one picture, a button on each level, and the sheet of the one picked
 const camp = { hard: false, at: 0, drawn: '' };
