@@ -253,7 +253,8 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
     <h1>Spiral TD</h1>
     <nav>
       <button id="mGo" hidden><b>Continuer</b><span></span></button>
-      <button id="mNew"><b>Nouvelle partie</b></button>
+      <button id="mNew"><b>Nouvelle partie</b><span></span></button>
+      <button id="mEnd"><b>Sans fin</b></button>
       <button id="mDrop" hidden><b>Abandonner la partie</b></button>
       <button id="mTeam" hidden><b>Jouer avec des amis</b><span></span></button>
       <button id="mTree"><b>Améliorations</b><span></span></button>
@@ -293,7 +294,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
         <button id="bQuit" class="quiet" hidden>Abandonner</button>
       </section>
       <div id="over" class="sheet" hidden>
-        <h2>La citadelle est tombée</h2>
+        <h2 id="oHead">La citadelle est tombée</h2>
         <p id="oText"></p>
         <div class="row"><button id="bAgain" class="primary">Rejouer</button><button id="bMenu3">Menu</button></div>
       </div>
@@ -362,7 +363,8 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
 </dialog>
 
 <dialog id="dNew" class="small">
-  <div class="dhead"><h2>Nouvelle partie</h2><button data-close>Annuler</button></div>
+  <div class="dhead"><h2 id="nHead">Nouvelle partie</h2><button data-close>Annuler</button></div>
+  <p id="nGoal"></p>
   <p id="nText" hidden></p>
   <div class="modes">
     <button id="nAuto"><b>Auto</b><span>Les vagues s'enchaînent toutes seules, sans pause.</span></button>
@@ -1650,9 +1652,11 @@ const NOSEAT = { m: mods(NODES.map(() => 0), 0) };
 // the squares that touch the citadel: it stands on them, nobody builds there. They keep their numbers, so a run saved before this still opens, with whatever stood there
 const kept = p => Math.max(Math.abs(PLOTS[p].x - W.CX), Math.abs(PLOTS[p].y - W.CY)) < 80;
 const MAP = 6;                                // changes with the map: towers of an older map would land anywhere
+// a plain game ends with a victory once this wave, the last new boss, is beaten; an endless one never does
+const LAST = 60, won = S => !S.endless && S.cleared >= LAST;
 const PH = ['port', 'prep', 'wave', 'over'];
 function newState() {
-  return { run: 0, phase: 'port', tick: 0, wave: 0, cleared: 0, timer: -1, si: 0, st: 0, spawn: [], lives: 20, livesMax: 20, speed: 1, paused: false, auto: true,
+  return { run: 0, phase: 'port', tick: 0, wave: 0, cleared: 0, timer: -1, si: 0, st: 0, spawn: [], lives: 20, livesMax: 20, speed: 1, paused: false, auto: true, endless: true,
     seats: Array.from({ length: MAXP }, () => null), za: Array.from({ length: MAXP }, () => 0), hold: false,
     towers: [], tmap: [], enemies: [], shots: [], nid: 1, rng: 1, reef: 1, tv: 0, ev: [] };
 }
@@ -1926,7 +1930,8 @@ function step(S, auth) {
         for (const s of S.seats) if (s && s.on) { s.gold += (15 + 3 * w) * s.m.bounty; if (s.m.interest) s.gold += Math.min(s.gold * s.m.interest, 30 + 12 * w); }
         S.ev.push(['clr', w]);
       }
-      if (all && !S.enemies.length) { S.phase = 'prep'; S.timer = S.auto ? AUTO_T : -1; S.shots.length = 0; }
+      if (won(S)) { S.phase = 'over'; S.timer = -1; S.shots.length = 0; S.ev.push(['won']); }
+      else if (all && !S.enemies.length) { S.phase = 'prep'; S.timer = S.auto ? AUTO_T : -1; S.shots.length = 0; }
     }
   }
   if (S.ev.length > 400) S.ev.splice(0, S.ev.length - 400);
@@ -1940,9 +1945,10 @@ function applyCmd(S, si, c) {
   const mine = p => { const t = int(p, 0, PLOTS.length - 1) ? S.tmap[p] : null; return t && t.s === si ? t : null; };
   let t, cost;
   switch (c.o) {
-    case 'go': if (live || !int(c.r, 1, 2147483647)) return false; startRun(S, c.r); S.auto = c.a !== 0; return true;                 // auto or by hand: chosen with the run, for the whole of it
+    case 'go': if (live || !int(c.r, 1, 2147483647)) return false; startRun(S, c.r); S.auto = c.a !== 0; S.endless = c.e !== 0; return true;                 // auto or by hand: chosen with the run, for the whole of it
     case 'n':                                   // the next wave: when the sea is clear, or early once the whole wave has come in
       if (S.phase !== 'prep' && !(S.phase === 'wave' && S.si >= S.spawn.length && S.enemies.length < EARLY_MAX)) return false;
+      if (!S.endless && S.wave >= LAST) return false;
       launch(S); return true;
     case 'b':
       if (!live || !int(c.p, 0, PLOTS.length - 1) || !int(c.t, 0, TOWERS.length - 1) || S.tmap[c.p] || kept(c.p) || !me.m.unlock[c.t] || S.towers.length >= TOWERS_MAX) return false;
@@ -2013,7 +2019,7 @@ function encode(S, whole) {
   } else S._cur = 0;
   for (const e of list) E += b36(e.id, 3) + b36(e.t, 1) + b36(e.o, 1) + b36(e.d, 3) + b36(Math.max(1, e.hp / e.mh * 1295), 2) + b36(Math.ceil(e.sl / 2), 1) + b36(e.sf * 35, 1) + b36(S.wave - e.w, 1);
   return { m: MAP, r: S.run, ph: PH.indexOf(S.phase), k: S.tick, w: S.wave, c: S.cleared, tm: S.timer, si: S.si, st: Math.ceil(S.st), L: S.lives, LM: S.livesMax,
-    sp: S.speed, pz: S.paused ? 1 : 0, au: S.auto ? 1 : 0, n: S.nid, g: S.rng, z: S.za.join(''), hd: S.hold ? 1 : 0, ea, eb,
+    sp: S.speed, pz: S.paused ? 1 : 0, au: S.auto ? 1 : 0, en: S.endless ? 1 : 0, n: S.nid, g: S.rng, z: S.za.join(''), hd: S.hold ? 1 : 0, ea, eb,
     S: S.seats.map(s => s ? [s.pid, s.name, Math.round(s.gold * 10) / 10, packLv(s.lv), s.stars, s.ack, s.on ? 1 : 0, s.k, s.sv, Math.round(s.wx), Math.round(s.wy), s.mx, s.my] : 0), T, E };
 }
 function decode(o, prev) {
@@ -2023,7 +2029,7 @@ function decode(o, prev) {
     || !num(o.L, 0, 1e4) || !int(o.LM, 1, 1e4) || !int(o.sp, 1, 3) || !int(o.n, 1, 46001) || !num(o.g, 0, 4294967296) || !num(o.r, 0, 2147483647) || !int(o.ea, 0, 46001) || !int(o.eb, 0, 46001)) return null;
   const S = newState();
   S.run = o.r; S.phase = PH[o.ph]; S.tick = o.k; S.wave = o.w; S.cleared = o.c; S.timer = o.tm; S.si = o.si; S.st = o.st; S.lives = o.L; S.livesMax = o.LM;
-  S.speed = o.sp; S.paused = o.pz === 1; S.auto = o.au !== 0; S.nid = o.n; S.rng = o.g >>> 0 || 1; S.hold = o.hd === 1;
+  S.speed = o.sp; S.paused = o.pz === 1; S.auto = o.au !== 0; S.endless = o.en !== 0; S.nid = o.n; S.rng = o.g >>> 0 || 1; S.hold = o.hd === 1;
   S.za = o.z.split('').map(Number);
   S.spawn = S.phase === 'wave' ? spawnList(S.wave) : [];
   for (let i = 0; i < MAXP; i++) {
@@ -2061,7 +2067,7 @@ function decode(o, prev) {
   return S;
 }
 
-return { DOOM, fatal, kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
+return { LAST, won, DOOM, fatal, kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
   posAt, hpBase, goldBase, pearlsFor, starsFor, spawnList, waveName, nodeCost, nodeOpen, mods, price, worth, packLv, cleanLv, cleanName,
   newState, top, seatSync, refresh, startRun, launch, spawnFoe, step, applyCmd, encode, decode };
 })();
@@ -7506,12 +7512,13 @@ const defName = NAMES[parseInt(me.pid.slice(0, 4), 36) % NAMES.length];
 
 // ---------- progress kept between runs: pearls, upgrade tree, stars
 const SAVE = 'colimacon.save.v1';
-const blank = () => ({ ts: 0, pearls: 0, earned: 0, lv: C.NODES.map(() => 0), stars: 0, prestiges: 0, best: 0, cbest: 0, runs: 0, run: { id: 0, w: 0, got: 0, t3: 0 }, mx: 0, name: '' });
+const blank = () => ({ ts: 0, pearls: 0, earned: 0, lv: C.NODES.map(() => 0), stars: 0, prestiges: 0, best: 0, cbest: 0, endless: 0, runs: 0, run: { id: 0, w: 0, got: 0, t3: 0 }, mx: 0, name: '' });
 const OLD = { a2: 12, a5: 60, c3: 80, u_brasero: 28, u_moulinet: 40, u_fusees: 70 };
 function sane(o) {
   const m = blank();
   if (!o || typeof o !== 'object') return m;
-  for (const k of ['ts', 'pearls', 'earned', 'stars', 'prestiges', 'best', 'cbest', 'runs']) if (Number.isFinite(o[k]) && o[k] >= 0) m[k] = Math.floor(o[k]);
+  for (const k of ['ts', 'pearls', 'earned', 'stars', 'prestiges', 'best', 'cbest', 'endless', 'runs']) if (Number.isFinite(o[k]) && o[k] >= 0) m[k] = Math.floor(o[k]);
+  if (!Number.isFinite(o.endless)) m.endless = m.best;      // before the two modes, every game was endless
   if (o.lv && typeof o.lv === 'object') C.NODES.forEach((n, i) => { const v = o.lv[n.id]; if (Number.isInteger(v) && v > 0) m.lv[i] = Math.min(v, n.max); });
   if (o.run && Number.isFinite(o.run.id)) m.run = { id: o.run.id, w: Math.max(0, o.run.w | 0), got: Math.max(0, Math.floor(+o.run.got || 0)), t3: o.run.t3 | 0 };
   m.mx = o.mx | 0;
@@ -7523,7 +7530,7 @@ function sane(o) {
 function dump() {
   const lv = {};
   C.NODES.forEach((n, i) => { if (meta.lv[i]) lv[n.id] = meta.lv[i]; });
-  return { v: 1, ts: meta.ts, pearls: meta.pearls, earned: meta.earned, lv, stars: meta.stars, prestiges: meta.prestiges, best: meta.best, cbest: meta.cbest, runs: meta.runs, run: meta.run, mx: meta.mx, name: meta.name };
+  return { v: 1, ts: meta.ts, pearls: meta.pearls, earned: meta.earned, lv, stars: meta.stars, prestiges: meta.prestiges, best: meta.best, cbest: meta.cbest, endless: meta.endless, runs: meta.runs, run: meta.run, mx: meta.mx, name: meta.name };
 }
 function readLocal() { const s = local.get(SAVE); if (!s) return null; try { return sane(JSON.parse(s)); } catch (e) { return null; } }
 let meta = readLocal() || blank(), mm = C.mods(meta.lv, meta.stars), localOK = true;
@@ -7589,7 +7596,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 11;
+const PROTO = 12;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
@@ -7754,7 +7761,7 @@ function trackRun() {
     for (let w = m.run.w + 1; w <= S.cleared; w++) gain += Math.max(1, Math.round(C.pearlsFor(w) * mm.pearl));
     if (!gain) return;
     m.run.w = S.cleared; m.run.got += gain; m.pearls += gain; m.earned += gain;
-    m.best = Math.max(m.best, S.cleared); m.cbest = Math.max(m.cbest, S.cleared);
+    m.best = Math.max(m.best, S.cleared); m.cbest = Math.max(m.cbest, S.cleared); if (S.endless) m.endless = Math.max(m.endless, S.cleared);
   });
   if (gain) V.addFx({ k: 'txt', x: W.CX, y: W.CY - 60, s: '+' + gain + (gain > 1 ? ' runes' : ' rune'), life: 2.2, col: '#ffd9ea', big: 1 });
 }
@@ -8006,12 +8013,13 @@ function hud() {
   crewNews();
   const camKey = S.phase === 'port' || si < 0 ? 'all' + C.top(S) : S.run + ':' + si;      // a new run or a new seat: back to my stretch
   if (cache.cam !== camKey && V.size()[0] > 1) { cache.cam = camKey; if (S.phase === 'port' || si < 0) V.overview(camNow); else V.home(camNow); camNow = false; }
-  const early = S.phase === 'wave' && S.si >= S.spawn.length;
+  const early = S.phase === 'wave' && S.si >= S.spawn.length && (S.endless || S.wave < C.LAST);
   let w, st;
   if (S.phase === 'port') { w = 'Vague 1'; st = 'Préparation'; }
   else if (S.phase === 'prep') { w = 'Vague ' + (S.wave + 1); st = ((S.wave + 1) % 10 === 0 ? 'Boss : ' : '') + C.waveName(S.wave + 1) + (S.timer > 0 ? ' · dans ' + Math.ceil(S.timer / C.TPS / S.speed) + ' s' : ''); }
   else if (S.phase === 'wave') { w = 'Vague ' + S.wave; st = C.waveName(S.wave) + ' · ' + (S.enemies.length + Math.max(0, S.spawn.length - S.si) * S.za.reduce((a, b) => a + b, 0)) + ' en vue' + (S.wave % 10 === 9 ? ' · boss à la suivante' : ''); }
-  else { w = 'Vague ' + S.wave; st = 'La citadelle est tombée'; }
+  else { w = 'Vague ' + S.wave; st = C.won(S) ? 'Victoire' : 'La citadelle est tombée'; }
+  if (on && !S.endless) w += ' / ' + C.LAST;
   T('hWave', w); T('hStatus', st);
   T('hLives', on || S.phase === 'over' ? String(Math.max(0, Math.ceil(S.lives))) : String(C.LIVES0 + mm.lives));
   T('hGold', seat && S.phase !== 'port' ? gold(seat.gold) : gold(mm.start));
@@ -8030,7 +8038,8 @@ function hud() {
   if (cache.seat !== si) { cache.seat = si; paintIcons(); }
   if (S.phase === 'over') {
     const got = meta.run.id === S.run ? meta.run.got : 0;
-    T('oText', (S.cleared ? S.cleared + (S.cleared > 1 ? ' vagues repoussées' : ' vague repoussée') : 'Aucune vague repoussée') + ' · ' + gold(got) + (got > 1 ? ' runes gagnées' : ' rune gagnée') + ' · record : ' + meta.best + '.' + bestMate() + ' Dépense tes runes dans les améliorations, puis rejoue.');
+    const win = C.won(S); T('oHead', win ? 'Victoire !' : 'La citadelle est tombée');
+    T('oText', (win ? 'L’hydre est vaincue, la Flamme brûle toujours. ' : '') + (S.cleared ? S.cleared + (S.cleared > 1 ? ' vagues repoussées' : ' vague repoussée') : 'Aucune vague repoussée') + ' · ' + gold(got) + (got > 1 ? ' runes gagnées' : ' rune gagnée') + (S.endless ? ' · record sans fin : ' + meta.endless : '') + '.' + bestMate() + (win ? ' Pour aller plus loin, essaie le mode Sans fin.' : ' Dépense tes runes dans les améliorations, puis rejoue.'));
   }
   const m = seat ? seat.m : mm;
   twBtn.forEach((b, i) => {
@@ -8103,13 +8112,13 @@ function doTgt() { const t = S.tmap[ui.sel]; if (t && t.s === mySeat()) act({ o:
 function doFuseMode() { const t = S.tmap[ui.sel]; if (!t || !playing()) return; if (ui.fuse) ui.fuse = false; else if (need(hasTwin(t.p), 'Il lui faut une jumelle : même tour, même niveau.')) ui.fuse = true; dirty(); }
 function doGift() { const t = S.tmap[ui.sel], to = ui.mate; if (t && to >= 0 && playing() && act({ o: 'G', p: t.p, to })) { send('note', { t: 'G', k: t.t, to }); ui.sel = -1; } }
 function doGive(n) { const to = ui.mate; if (to >= 0 && playing() && act({ o: 'g', n, to })) send('note', { t: 'g', n, to }); }
-const newRun = () => act({ o: 'go', r: 1 + Math.floor(Math.random() * 2e9), a: opt.auto ? 1 : 0 });
+const newRun = (endless = S.endless) => act({ o: 'go', r: 1 + Math.floor(Math.random() * 2e9), a: opt.auto ? 1 : 0, e: endless ? 1 : 0 });
 // no harbour, no start button: whoever hosts is in a game as soon as the page is open, free to build before the first wave
 function autoStart() { if (net.role === 'host' && S.phase === 'port' && mySeat() >= 0) newRun(); }
 function doNext() {
   if (mySeat() < 0) return;
   if (S.phase === 'prep') act({ o: 'n' });
-  else if (S.phase === 'wave') { if (S.si < S.spawn.length) toast('La vague est encore en train d\'arriver.'); else if (!act({ o: 'n' })) toast('Trop d’ennemis en route pour en appeler d’autres.'); }
+  else if (S.phase === 'wave') { if (S.si < S.spawn.length) toast('La vague est encore en train d\'arriver.'); else if (!S.endless && S.wave >= C.LAST) toast('C’est la dernière vague.'); else if (!act({ o: 'n' })) toast('Trop d’ennemis en route pour en appeler d’autres.'); }
   else { ui.sel = -1; ui.tool = 0; newRun(); }
 }
 // the map under the pointer: a press on a tower selects it, a drag moves the map (or a tower onto its twin), a plain click builds
@@ -8255,7 +8264,7 @@ function heard(evs) {
     case 'bm': snd.play('boom', near(e[1], e[2]) * 0.8); break; case 'net': snd.play('ice', near(e[1], e[2]) * 0.8); break;
     case 'die': snd.play(C.FOES[e[3]].boss ? 'boss' : 'die', C.FOES[e[3]].boss ? 1 : near(e[1], e[2]) * 0.8); break;
     case 'built': case 'fuse': snd.play(e[0], near(e[1], e[2])); break; case 'save': snd.play('save', 0.8); break;
-    case 'leak': snd.play('leak', 1); break; case 'wave': snd.play('wave', 1); break; case 'clr': snd.play('clear', 1); break; case 'over': snd.play('over', 1); break;
+    case 'leak': snd.play('leak', 1); break; case 'wave': snd.play('wave', 1); break; case 'clr': snd.play('clear', 1); break; case 'over': snd.play('over', 1); break; case 'won': snd.play('clear', 1); break;
   }
 }
 
@@ -8264,10 +8273,11 @@ let inMenu = false, dropped = '';
 const going = () => live() && !untouched() && mySeat() >= 0;
 function paintMenu() {
   const g = going(), mate = others()[0], guest = net.role === 'guest';
-  show('mGo', g); $('mGo').firstChild.textContent = guest ? 'Rejoindre la partie' : 'Continuer'; $('mGo').lastChild.textContent = g ? 'Vague ' + Math.max(1, S.wave) + (S.paused ? '' : ', en cours') : '';
+  show('mGo', g); $('mGo').firstChild.textContent = guest ? 'Rejoindre la partie' : 'Continuer'; $('mGo').lastChild.textContent = g ? (S.endless ? 'Sans fin, vague ' : 'Vague ') + Math.max(1, S.wave) + (S.endless ? '' : ' / ' + C.LAST) : '';
+  $('mNew').lastChild.textContent = C.LAST + ' vagues';
   show('mDrop', g && net.role === 'host');
   $('mTree').lastChild.textContent = gold(meta.pearls) + (meta.pearls > 1 ? ' runes' : ' rune');
-  T('mNet', dropped && !g ? dropped : net.ro ? 'Tu peux regarder. Pour jouer, demande le rôle Éditeur sur cette page.' : mate ? 'En ligne avec ' + listing(others().map(o => C.cleanName(o.presence.nm))) + '.' : meta.best ? 'Record : vague ' + meta.best + '.' : DESK ? '' : 'Pour jouer à plusieurs, partage la page avec le rôle Éditeur.');
+  T('mNet', dropped && !g ? dropped : net.ro ? 'Tu peux regarder. Pour jouer, demande le rôle Éditeur sur cette page.' : mate ? 'En ligne avec ' + listing(others().map(o => C.cleanName(o.presence.nm))) + '.' : meta.endless ? 'Record sans fin : vague ' + meta.endless + '.' : DESK ? '' : 'Pour jouer à plusieurs, partage la page avec le rôle Éditeur.');
   if (DESK) { show('mTeam', true); $('mTeam').lastChild.textContent = net.room ? 'Salon ' + DESK.code : ''; paintRoom(); }
 }
 function openMenu() {
@@ -8279,13 +8289,15 @@ function closeMenu(home) {
   if (net.role === 'host') { S.paused = false; net.dirty = true; }                    // a run brought back from a save waits behind the menu, nothing else ever stops the clock
   if (home) V.home(true); else { const s = S.seats[mySeat()]; if (s) V.goTo(s.wx, s.wy, 0.8, true); toMan(); } dirty();
 }
-function newGame() {                                        // the one question before a run: do the waves follow by themselves?
+let wantEndless = false;
+function newGame(endless) {                                 // the one question before a run: do the waves follow by themselves?
+  wantEndless = endless; T('nHead', endless ? 'Sans fin' : 'Nouvelle partie'); T('nGoal', endless ? 'Les vagues ne s’arrêtent jamais. Jusqu’où tiendras-tu ?' : 'Repousse les ' + C.LAST + ' vagues pour gagner.');
   T('nText', going() ? 'La partie en cours (vague ' + Math.max(1, S.wave) + ') s’arrête' + (others().length ? ' pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.' : ''); show('nText', going());
   $('nAuto').classList.toggle('primary', opt.auto); $('nHand').classList.toggle('primary', !opt.auto); $('dNew').showModal(); (opt.auto ? $('nAuto') : $('nHand')).focus();
 }
 function begin(auto) {
   $('dNew').close(); if ($('dRoom').open) $('dRoom').close(); setOpt('auto', auto);
-  if (live()) { act({ o: 'Q' }); trackRun(); } newRun(); closeMenu(true);
+  if (live()) { act({ o: 'Q' }); trackRun(); } newRun(wantEndless); closeMenu(true);
 }
 // gives the run up for good: what it earned is kept, Continuer goes away
 $('mDrop').onclick = async () => {
@@ -8293,7 +8305,7 @@ $('mDrop').onclick = async () => {
   if (going() && net.role === 'host') { const w = Math.max(1, S.wave); act({ o: 'Q' }); trackRun(); saveRun(); dropped = 'Partie abandonnée à la vague ' + w + '.'; } paintMenu(); $('mNew').focus();
 };
 $('nAuto').onclick = () => begin(true); $('nHand').onclick = () => begin(false);
-$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = newGame; $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); optGo(''); };
+$('mGo').onclick = () => closeMenu(false); $('mNew').onclick = () => newGame(false); $('mEnd').onclick = () => newGame(true); $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); optGo(''); };
 $('mQuit').onclick = () => { saveRun(); if (net.role === 'host' && !others().length) S.paused = true; try { window.close(); } catch (e) {} T('mByeT', (going() ? 'Ta partie est enregistrée. ' : '') + 'Tu peux fermer la page.'); $('mMain').hidden = true; $('mBye').hidden = false; $('mBack').focus(); if (ac) ac.suspend(); };
 $('mBack').onclick = () => { $('mBye').hidden = true; $('mMain').hidden = false; wake(); paintMenu(); };
 $('dTree').addEventListener('close', () => { if (inMenu) paintMenu(); });
