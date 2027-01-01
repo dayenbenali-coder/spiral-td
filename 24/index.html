@@ -192,8 +192,8 @@ dialog button.primary:not(:disabled):hover,#over button.primary:not(:disabled):h
 #sand{position:absolute;right:12px;top:62px;width:272px;max-height:calc(100% - 72px);overflow-y:auto;padding:10px 12px;z-index:3;color:#f3ead4;background:linear-gradient(rgba(21,26,46,.95),rgba(23,18,15,.96));border:1.5px solid #8a6330;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);zoom:var(--text,1);scrollbar-color:#8a6330 transparent}#sand[hidden]{display:none}
 #sand .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px}#sand h3{margin:0;font-size:24px;color:#f0c56a}#sand p{margin:10px 0 5px;font-size:14px;color:#cdb88f}#sand.fold #sBody{display:none}#sand.fold{width:auto}
 #sand button{background:rgba(36,28,20,.82);border:1.5px solid #8a6330;border-radius:7px;color:#f3ead4;padding:4px 8px;min-height:32px;font-size:14px}#sand button:hover{background:#8f2a1c;border-color:#e3a92f}#sand button.primary{background:#8f2a1c;border-color:#ffd25a}
-#sand .seg{display:flex;gap:4px;margin-bottom:4px}#sand .seg>*{flex:1;min-width:0}#sWave{font:700 17px/1.2 inherit;color:#f3ead4;background:#241c18;border:1.5px solid #8a6330;border-radius:7px;padding:3px 8px;text-align:center;color-scheme:dark}
-#sFoes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 8px}#sand #sFoes button{padding:0;min-height:0;aspect-ratio:1;overflow:hidden}#sFoes canvas{width:100%;height:100%;display:block}#sand #sFoes .boss{border-color:#e2523c}
+#sand .seg{display:flex;gap:4px;margin-bottom:4px}#sand .seg>*{flex:1;min-width:0}
+#sFoes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 8px}#sand #sKill,#sand #sRaze{font-size:12px;padding:7px 2px;margin-top:8px;white-space:nowrap}#sand #sFoes button{padding:0;min-height:0;aspect-ratio:1;overflow:hidden}#sFoes canvas{width:100%;height:100%;display:block}#sand #sFoes .boss{border-color:#e2523c}
 #cpFoes{display:flex;flex-wrap:wrap;gap:6px}#cpFoes:empty,#cpInfo:empty{display:none}#cpFoes .who{width:64px;text-align:center;font-size:12px;line-height:1.1;color:#cdb88f}#cpFoes canvas{width:56px;height:56px;display:block;margin:0 auto 2px;border:1.5px solid #6f5024;border-radius:8px;background:rgba(52,40,30,.72)}#cpFoes .boss{color:#ffb37a}#cpFoes .boss canvas{border-color:#e2523c}
 @media(max-width:700px){#cpTop{left:14px;top:12px;max-width:66vw}#cpTop h2{font-size:32px}#cpClose{right:12px;top:12px}#cpLore{left:14px;bottom:12px}#cpCard{width:280px}}
 dialog button.quiet,#crew button.quiet,#cList .who{background:none;border-color:transparent}
@@ -317,10 +317,9 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
       <section id="sand" hidden aria-label="Bac à sable">
         <div class="bhead"><h3>Bac à sable</h3><button id="sFold" aria-expanded="true">Réduire</button></div>
         <div id="sBody">
+          <div class="seg"><button id="sKill">Effacer monstres</button><button id="sRaze">Effacer tours</button></div>
           <p>Niveau des tours posées</p><div id="sLvl" class="seg"></div>
-          <p>Force des monstres, en numéro de vague</p><div class="seg"><button id="sLess" aria-label="Moins fort">−</button><input id="sWave" type="number" min="1" max="200" value="1" aria-label="Numéro de la vague"><button id="sMore" aria-label="Plus fort">+</button></div>
           <p>Envoyer des monstres</p><div id="sNum" class="seg"></div><div id="sFoes"></div>
-          <div class="seg"><button id="sKill">Effacer les monstres</button><button id="sRaze">Effacer les tours</button></div>
         </div>
       </section>
       <div id="over" class="sheet" hidden>
@@ -724,7 +723,7 @@ window.CMF = (() => {
 'use strict';
 const { disc, oval, line, bar } = window.CMP;
 
-// hp, gold: relative to the wave's base value. sp: speed. r: size, for hits and the health bar.
+// hp, gold: relative to the base value of the wave that first brings it (since); in the campaign, to that of the level's wave. sp: speed. r: size, for hits and the health bar.
 // Each one asks the players something different; `desc` says what (for a bestiary or a "new raider" banner) and `since`
 // is the first wave that brings it. The first seven keep their place in the list: other modules know them.
 const FOES = [
@@ -748,209 +747,70 @@ const FOES = [
   { id: 'gargouille', one: 'gargouille', many: 'gargouilles', hp: 1.8, sp: 48, gold: 1.7, armor: 0.5, noslow: true, r: 13, since: 15, desc: 'Peau de pierre, et le givre ne la retient pas.' },
   // sink it far from the treasure: its boats carry on from where it went down
   { id: 'belier', one: 'bélier de siège', many: 'béliers de siège', hp: 5, sp: 40, gold: 5.2, leak: 2, split: ['gobelin', 3], r: 20, since: 19, desc: 'Détruit, il libère trois gobelins.' },
+  // ----- from wave 21 on: nobody grows stronger with the waves, stronger ones come instead
+  { id: 'sanglier', one: 'sanglier de guerre', many: 'sangliers de guerre', hp: 1.1, sp: 92, gold: 1.4, r: 14, since: 21, desc: 'Il charge tout droit, et vite.' },
+  { id: 'bouclier', one: 'porte-bouclier', many: 'porte-boucliers', hp: 2.6, sp: 40, gold: 2.7, armor: 1.5, r: 15, since: 24, desc: 'Derrière son mur d’acier, les petits tirs ne sont que du bruit.' },
+  { id: 'salamandre', one: 'salamandre', many: 'salamandres', hp: 0.9, sp: 96, gold: 1.3, noslow: true, r: 12, since: 27, desc: 'Brûlante et vive : le givre fond sur elle.' },
+  { id: 'cyclope', one: 'cyclope', many: 'cyclopes', hp: 7, sp: 42, gold: 6.5, leak: 2, r: 21, since: 29, desc: 'Une montagne qui marche. Coûte deux vies.' },
+  { id: 'hurleuse', one: 'hurleuse', many: 'hurleuses', hp: 1.8, sp: 56, gold: 2.8, noslow: true, mend: [90, 0.012], r: 13, since: 32, desc: 'Son cri relève ceux qui tombent autour d’elle.' },
+  { id: 'araignee', one: 'araignée de cendre', many: 'araignées de cendre', hp: 1.6, sp: 58, gold: 1.5, split: ['araigneau', 4], r: 16, since: 34, desc: 'Écrasée, elle libère quatre araigneaux.' },
+  { id: 'araigneau', one: 'araigneau', many: 'araigneaux', hp: 0.3, sp: 100, gold: 0.35, r: 7, since: 34, desc: 'Petit, rapide, jamais seul.' },
+  { id: 'centaure', one: 'centaure noir', many: 'centaures noirs', hp: 1.4, sp: 84, gold: 1.8, sprint: [0.5, 1.4], r: 15, since: 37, desc: 'Blessé, il part au galop.' },
+  { id: 'gardien', one: 'gardien de pierre', many: 'gardiens de pierre', hp: 3.4, sp: 38, gold: 3.4, armor: 1, regen: 0.006, r: 17, since: 39, desc: 'De la roche qui se recolle.' },
+  { id: 'cerbere', one: 'cerbère', many: 'cerbères', hp: 1.7, sp: 90, gold: 2.1, r: 15, since: 42, desc: 'Trois têtes, et pas une pour ralentir.' },
+  { id: 'ombre', one: 'ombre', many: 'ombres', hp: 0.7, sp: 100, gold: 1, noslow: true, r: 11, since: 45, desc: 'On ne gèle pas une ombre.' },
+  { id: 'geantgivre', one: 'géant de givre', many: 'géants de givre', hp: 8, sp: 40, gold: 7.5, leak: 3, noslow: true, r: 23, since: 47, desc: 'Né dans le froid. Coûte trois vies.' },
+  { id: 'sansvisage', one: 'chevalier sans visage', many: 'chevaliers sans visage', hp: 3, sp: 54, gold: 3.3, armor: 1.2, r: 16, since: 51, desc: 'Une armure vide, et décidée.' },
+  { id: 'wyverne', one: 'wyverne', many: 'wyvernes', hp: 1.5, sp: 92, gold: 2, noslow: true, r: 16, since: 53, desc: 'Elle rase la route sans la toucher.' },
+  { id: 'tourmenteur', one: 'tourmenteur', many: 'tourmenteurs', hp: 3.2, sp: 50, gold: 4, regen: 0.005, mend: [100, 0.014], r: 17, since: 55, desc: 'Il guérit, et il guérit les autres.' },
+  { id: 'behemoth', one: 'béhémoth', many: 'béhémoths', hp: 10, sp: 36, gold: 9.5, leak: 3, armor: 0.5, r: 25, since: 57, desc: 'Le dernier, et le plus lourd. Coûte trois vies.' },
 ];
 
-// ---------- waves
-// What a raider weighs in a wave: its own health and gold plus those of what it leaves behind, and how many heads that makes.
-const BY = {}, WT = {}, PAY = {}, HEADS = {};
-for (const f of FOES) BY[f.id] = f;
-for (const f of FOES) { const kid = f.split ? BY[f.split[0]] : null, q = kid ? f.split[1] : 0; WT[f.id] = f.hp + (kid ? q * kid.hp : 0); PAY[f.id] = f.gold + (kid ? q * kid.gold : 0); HEADS[f.id] = 1 + q; }
-// seconds between two raiders of a kind sailing in a plain file
-const GAP = { gobelin: 0.75, loup: 0.45, orc: 1.3, chariot: 1.15, grouillot: 0.3, spectre: 0.8, ogre: 2.6, berserker: 0.7, troll: 1.5, chamane: 1.3, nuee: 1.6, diablotin: 0.22, gargouille: 1.05, belier: 3.2 };
-
-// The weight the whole game was tuned on: [health, gold] of wave n when the waves were a plain ten-wave loop of the first
-// six raiders. Every wave below is built to weigh about the same, whatever it is made of.
+// ---------- waves of the spiral
+// Nobody changes strength from one wave to the next: a goblin is the same goblin all along. What a raider is worth is set by the wave that
+// first brings it (`since`), and the waves grow because others join: weak kinds come in numbers, then give way to new ones.
+// base(n): the health a plain raider of wave n should have, 1 at the first; the same curve as hpBase in core.js, where the real figures are made.
+const LASTNEW = 60, base = n => Math.pow(1.24, n - 1) * (1 + 0.05 * (n - 1)), KIDS = new Set(['grouillot', 'diablotin', 'araigneau']);
+const BY = {}; for (const f of FOES) BY[f.id] = f;
+const own = f => base(f.since) * f.hp, WT = {}, HEADS = {};
+for (const f of FOES) { const q = f.split ? f.split[1] : 0; WT[f.id] = own(f) + (q ? q * own(BY[f.split[0]]) : 0); HEADS[f.id] = 1 + q; }
+const gapOf = f => Math.max(0.24, Math.min(2.6, 0.3 + 0.36 * f.hp));
+// how much health wave n brings, counted in plain raiders of its own strength: the curve the game was tuned on, a loop of ten waves
 function ref(n) {
   const k = n % 10, tier = Math.floor(n / 10), m = Math.min(18, Math.floor(n / 3));
   switch (k) {
-    case 0: return [10 + 2 * tier, 10 + 2 * tier];
-    case 1: return [9 + m, 9 + m];
-    case 2: return [0.55 * (8 + m), 0.8 * (8 + m)];
-    case 3: return [8 + m + 0.55 * (4 + m), 8 + m + 0.8 * (4 + m)];
-    case 4: return [2.66 * (6 + m), 1.95 * (6 + m)];
-    case 5: return [2.3 * (6 + m), 2 * (6 + m)];
-    case 6: return [1.25 * (8 + m), 1.3 * (8 + m)];
-    case 7: return [1.55 * (7 + m), 1.8 * (7 + m)];
-    case 8: return [2.66 * (5 + m) + 2.3 * (4 + m), 1.95 * (5 + m) + 2 * (4 + m)];
-    default: { const b = 2 + tier + Math.floor(n / 15); return [6.5 * b + 6 + m, 6 * b + 6 + m]; }
+    case 0: return 10 + 2 * tier; case 1: return 9 + m; case 2: return 0.55 * (8 + m); case 3: return 8 + m + 0.55 * (4 + m); case 4: return 2.66 * (6 + m);
+    case 5: return 2.3 * (6 + m); case 6: return 1.25 * (8 + m); case 7: return 1.55 * (7 + m); case 8: return 2.66 * (5 + m) + 2.3 * (4 + m); default: return 6.5 * (2 + tier + Math.floor(n / 15)) + 6 + m;
   }
-}
-
-// Which variant of its slot (n % 10) a wave plays: [the lesson plan of the first cycles, then a loop]. The lesson plan
-// brings one newcomer at a time; the loops have different lengths, so two cycles of ten waves are never made the same way.
-const PLAN = [
-  [[0, 1, 2], [3, 4, 5, 6, 7, 1, 2, 0]],          // 0: the boss and its escort
-  [[0, 1, 2, 3], [4, 5, 1, 2, 3]],                // 1: after the boss (variant 2 is a lull)
-  [[0, 1, 2, 3], [4, 5, 6, 2, 1, 3]],             // 2: the rush of swimmers
-  [[0, 1, 5, 3], [2, 4, 6, 1, 5, 3]],             // 3: slow ones caught up by fast ones
-  [[0, 1, 2, 3], [4, 6, 5, 2, 1, 3]],             // 4: what breaks apart
-  [[0, 1, 2, 4], [3, 5, 6, 2, 1, 4]],             // 5: shells
-  [[0, 1, 2, 4], [3, 5, 6, 7, 1, 2, 4]],          // 6: what no net holds (variant 4 is a lull)
-  [[1, 2, 3, 0], [4, 5, 6, 2, 3, 1, 0]],          // 7: swimmers and boats
-  [[0, 1, 2, 3], [4, 5, 6, 1, 2, 3, 0]],          // 8: the heavy convoy
-  [[0, 1, 2, 3], [4, 5, 6, 1, 2, 3, 0]],          // 9: the big ships
-];
-function variant(n) {
-  const k = n % 10, c = Math.floor(n / 10) - (k ? 0 : 1), first = PLAN[k][0], loop = PLAN[k][1];
-  return c < first.length ? first[c] : loop[(c - first.length) % loop.length];
-}
-// A surprise the wave's name does not tell: a few uninvited raiders closing the file. One wave in five or so, never
-// before wave 31, never on a boss or on a lull. Returns the id of the gatecrashers, or null.
-function twist(n, v) {
-  const k = n % 10, h = Math.imul(n, 0x9E3779B1) >>> 24;
-  if (n < 31 || k === 0 || v === 0 || h % 5 || (k === 1 && v === 2) || (k === 6 && v === 4)) return null;
-  const odd = (h >> 4) & 1;
-  return k === 2 ? (v === 3 ? 'berserker' : 'diablotin') : k === 4 || k === 8 ? (odd ? 'ogre' : 'grouillot') : k === 5 ? 'ogre' : odd ? 'berserker' : 'loup';
-}
-
-// One wave: its name and its parts. k: slot, v: variant, tw: gatecrashers or null. Variant 0 of every slot is the reference wave.
-function build(n, k, v, tw) {
-  const tier = Math.floor(n / 10), m = Math.min(18, Math.floor(n / 3)), H = ref(n)[0];
-  const out = [];
-  let all = H, left = H, name = '', a = 0, b = 0, late = 0, esc = 0;
-  // weigh(f): this wave carries f of the reference health (less when its tricks make it harder than it weighs)
-  const weigh = f => {
-    all = H * f;
-    if (tw === 'ogre') late = all >= 40 ? 1 : 0; else if (tw) late = Math.max(3, Math.round(all * (tw === 'grouillot' ? 0.05 : 0.1) / WT[tw]));
-    all -= late * (tw ? WT[tw] : 0); left = all;
-  };
-  // take(id, share, max): how many of a kind make up that share of the wave. fill(id): how many fit in what is left
-  // (maybe none). rest(id): the same, but at least one, for the kind that closes the count.
-  const take = (id, share, max) => { const q = Math.max(1, Math.min(max || 80, Math.round(all * share / WT[id]))); left -= q * WT[id]; return q; };
-  const fill = id => { const q = Math.max(0, Math.min(80, Math.round(left / WT[id]))); left -= q * WT[id]; return q; };
-  const rest = id => Math.max(1, fill(id));
-  const put = (id, q) => { left -= q * WT[id]; return q; };                                // exactly q of a kind
-  const menders = 1 + (n >= 40) + (n >= 80);                                              // precious targets, never a crowd
-  // fleet(f), for the big ships' wave: the escort keeps the size it has in the reference and the ships share out the rest,
-  // however long the game lasts. escort(id): how many of a kind make up that escort.
-  const fleet = f => { weigh(f); esc = (6 + m) * f; all -= esc; left = all; };
-  const escort = id => { left += esc; return rest(id); };
-  const s = (q, one, many) => q > 1 ? many : one;
-  const part = (q, g, i) => Math.round(q * (i + 1) / g) - Math.round(q * i / g);          // the i-th of g near-equal shares of q
-  // row: a plain file. packs: tight groups with a pause between them (a lone raider with a long gap opens each group).
-  // mixed: g rounds of "some of the first kind, then some of the second".
-  const row = (id, q, gap) => { if (q > 0) out.push([id, q, gap || GAP[id]]); };
-  const packs = (id, q, size, gap, pause) => { while (q > 0) { const p = Math.min(size, q); if (out.length) { row(id, 1, pause); row(id, p - 1, gap); } else row(id, p, gap); q -= p; } };
-  const mixed = (id1, q1, id2, q2, g) => { g = Math.max(1, Math.min(g, q1, q2)); for (let i = 0; i < g; i++) { row(id1, part(q1, g, i)); row(id2, part(q2, g, i)); } };
-  // shielded: q slow raiders in as many groups as there are menders, each mender two thirds back in its group, out of the first shots
-  const shielded = (id, q, menders) => { for (let i = 0; i < menders; i++) { const p = part(q, menders, i), f = Math.ceil(p * 2 / 3); row(id, f); row('chamane', 1); row(id, p - f); } };
-
-  switch (k * 10 + v) {
-    // --- slot 1, the wave after a boss
-    case 10: name = 'Gobelins'; row('gobelin', 9 + m, 0.85); break;
-    case 11: name = 'Trolls'; weigh(0.94); row('troll', take('troll', 0.55)); row('gobelin', rest('gobelin')); break;
-    case 12: name = 'Accalmie : gobelins'; weigh(0.88); row('gobelin', rest('gobelin'), 1.1); break;
-    case 13: weigh(0.96); a = take('belier', 0.42); name = s(a, 'Bélier', 'Béliers') + ' et gobelins'; row('belier', a); row('gobelin', rest('gobelin')); break;
-    case 14: name = 'Chariots et gobelins'; weigh(0.94); row('chariot', take('chariot', 0.3)); row('gobelin', rest('gobelin')); break;
-    case 15: name = 'Gobelins en bandes'; weigh(1); packs('gobelin', rest('gobelin'), 5, 0.45, 3.6); break;
-    // --- slot 2, the rush: light, fast, well paid
-    case 20: name = 'Loups'; row('loup', 8 + m, 0.5); break;
-    case 21: name = 'Nuées de diablotins'; weigh(0.96); row('nuee', rest('nuee'), 1.8); break;
-    case 22: name = 'Berserkers'; weigh(0.93); row('berserker', rest('berserker'), 0.8); break;
-    case 23: name = 'Marée de diablotins'; weigh(0.97); packs('diablotin', rest('diablotin'), 12, 0.2, 1.8); break;
-    case 24: name = 'Loups et berserkers'; weigh(0.92); row('loup', take('loup', 0.6)); row('berserker', rest('berserker')); break;
-    case 25: name = 'Loups et diablotins'; weigh(0.97); a = take('nuee', 0.5); row('loup', rest('loup')); row('nuee', a); break;
-    case 26: name = 'Meutes de loups'; weigh(1); packs('loup', rest('loup'), 4, 0.28, 2.6); break;
-    // --- slot 3, slow ones first, fast ones on their heels
-    case 30: name = 'Gobelins et loups'; row('gobelin', 8 + m, 0.7); row('loup', 4 + m); break;
-    case 31: weigh(0.95); a = put('chamane', 1 + menders); name = 'Gobelins et chamanes'; mixed('chamane', a, 'gobelin', rest('gobelin'), a); break;   // the menders lead: the gobelins file past them
-    case 32: name = 'Gobelins et berserkers'; weigh(0.9); row('gobelin', take('gobelin', 0.65)); row('berserker', rest('berserker')); break;
-    case 33: name = 'Chariots et loups'; weigh(0.97); row('chariot', take('chariot', 0.5)); row('loup', rest('loup')); break;
-    case 34: name = 'Spectres et diablotins'; weigh(0.97); row('spectre', take('spectre', 0.6)); row('nuee', rest('nuee')); break;
-    case 35: name = 'Gobelins et diablotins'; weigh(1); row('gobelin', take('gobelin', 0.7)); packs('diablotin', rest('diablotin'), 8, 0.22, 1.5); break;
-    case 36: weigh(0.97); a = take('ogre', 0.45); name = s(a, 'Ogre', 'Ogres') + ' et loups'; row('ogre', a); row('loup', rest('loup')); break;
-    // --- slot 4, what breaks apart when sunk
-    case 40: name = 'Chariots'; row('chariot', 6 + m, 1.2); break;
-    case 41: name = 'Chariots en file'; weigh(1); packs('chariot', rest('chariot'), 3, 0.65, 3.4); break;
-    case 42: name = 'Chariots et trolls'; weigh(0.9); a = take('troll', 0.38); row('chariot', rest('chariot')); row('troll', a); break;
-    case 43: name = 'Grouillots et chariots'; weigh(0.97); row('grouillot', take('grouillot', 0.16)); row('chariot', rest('chariot')); break;
-    case 44: name = 'Chariots et orcs'; weigh(0.9); row('orc', take('orc', 0.35)); row('chariot', rest('chariot')); break;
-    case 45: weigh(0.9); a = put('chamane', menders); name = 'Chariots et ' + s(a, 'chamane', 'chamanes'); mixed('chamane', a, 'chariot', rest('chariot'), a); break;
-    case 46: weigh(0.95); a = take('ogre', 0.28); name = 'Chariots et ' + s(a, 'ogre', 'ogres'); row('chariot', rest('chariot')); row('ogre', a); break;
-    // --- slot 5, shells: light shot is wasted
-    case 50: name = 'Orcs cuirassés'; row('orc', 6 + m, 1.3); break;
-    case 51: name = 'Gargouilles'; weigh(0.93); row('gargouille', rest('gargouille')); break;
-    case 52: weigh(0.88); a = put('chamane', menders); name = 'Orcs et ' + s(a, 'chamane', 'chamanes'); shielded('orc', rest('orc'), a); break;
-    case 53: name = 'Orcs et trolls'; weigh(0.88); a = take('troll', 0.35); row('orc', rest('orc')); row('troll', a); break;
-    case 54: name = 'Orcs et berserkers'; weigh(0.9); a = take('berserker', 0.18); mixed('orc', rest('orc'), 'berserker', a, 3); break;      // sprinters hidden among the slow
-    case 55: name = 'Orcs et gargouilles'; weigh(0.95); a = take('gargouille', 0.5); row('gargouille', a); row('orc', rest('orc')); break;
-    case 56: weigh(0.96); a = take('ogre', 0.35); name = s(a, 'Ogre', 'Ogres') + ' et orcs'; row('orc', rest('orc')); row('ogre', a); break;
-    // --- slot 6, what no net holds
-    case 60: name = 'Spectres'; row('spectre', 8 + m, 0.8); break;
-    case 61: name = 'Essaims de spectres'; weigh(1); packs('spectre', rest('spectre'), 4, 0.42, 3); break;
-    case 62: name = 'Spectres et gargouilles'; weigh(0.95); a = take('gargouille', 0.5); mixed('spectre', rest('spectre'), 'gargouille', a, 2); break;
-    case 63: name = 'Spectres et berserkers'; weigh(0.9); a = take('berserker', 0.3); row('spectre', rest('spectre')); row('berserker', a); break;
-    case 64: name = 'Accalmie : gobelins'; weigh(0.88); row('gobelin', rest('gobelin'), 1.1); break;
-    case 65: name = 'Trolls et spectres'; weigh(0.9); row('troll', take('troll', 0.35)); row('spectre', rest('spectre')); break;
-    case 66: name = 'Spectres et loups'; weigh(0.97); a = take('loup', 0.25); row('spectre', rest('spectre')); row('loup', a); break;
-    case 67: weigh(0.92); a = put('chamane', Math.min(2, menders)); name = 'Spectres et ' + s(a, 'chamane', 'chamanes'); mixed('chamane', a, 'spectre', rest('spectre'), a); break;
-    // --- slot 7, swimmers and boats
-    case 70: name = 'Loups et gobelins'; row('loup', 7 + m, 0.4); row('gobelin', 7 + m, 0.7); break;
-    case 71: name = 'Berserkers et gobelins'; weigh(1); row('berserker', take('berserker', 0.46), 0.9); row('gobelin', rest('gobelin')); break;
-    case 72: name = 'Diablotins et gobelins'; weigh(0.97); a = take('nuee', 0.5); row('gobelin', rest('gobelin')); row('nuee', a); break;
-    case 73: name = 'Loups, berserks, gobelins'; weigh(0.9); a = take('loup', 0.4); b = take('berserker', 0.22); row('gobelin', rest('gobelin')); row('loup', a, 0.4); row('berserker', b, 0.6); break;
-    case 74: weigh(0.9); a = take('ogre', 0.45); name = 'Berserkers et ' + s(a, 'ogre', 'ogres'); row('ogre', a); row('berserker', rest('berserker')); break;
-    case 75: name = 'Berserkers et spectres'; weigh(0.9); a = take('spectre', 0.6); mixed('spectre', a, 'berserker', rest('berserker'), 2); break;
-    case 76: weigh(0.95); a = take('belier', 0.45); name = s(a, 'Bélier', 'Béliers') + ' et loups'; row('belier', a); row('loup', rest('loup')); break;
-    // --- slot 8, the heavy convoy
-    case 80: name = 'Chariots et orcs'; row('chariot', 5 + m, 1.1); row('orc', 4 + m, 1.3); break;
-    case 81: name = 'Convoi cuirassé'; weigh(0.88); a = put('chamane', menders); row('chariot', take('chariot', 0.44)); shielded('orc', rest('orc'), a); break;
-    case 82: name = 'Le grand convoi'; weigh(0.88); a = put('chamane', menders); b = take('ogre', 0.08); row('chariot', take('chariot', 0.4)); row('troll', take('troll', 0.14)); shielded('orc', rest('orc'), a); row('ogre', b); break;
-    case 83: name = 'Chariots et béliers'; weigh(0.95); a = take('belier', 0.45); row('chariot', rest('chariot')); row('belier', a); break;     // everything here breaks apart
-    case 84: name = 'Trolls et chariots'; weigh(0.88); row('troll', take('troll', 0.33)); row('chariot', rest('chariot')); break;
-    case 85: name = 'Ogres sous escorte'; weigh(0.95); a = take('ogre', 0.3); row('orc', take('orc', 0.4)); row('ogre', a); row('chariot', rest('chariot')); break;
-    case 86: name = 'Chariots et gargouilles'; weigh(0.94); row('gargouille', take('gargouille', 0.45)); row('chariot', rest('chariot')); break;
-    // --- slot 9, the big ships
-    case 90: name = 'Ogres'; row('ogre', Math.min(80, 2 + tier + Math.floor(n / 15))); row('gobelin', 6 + m, 0.7); break;
-    case 91: fleet(0.95); a = take('belier', 1, 12); b = fill('ogre'); name = b ? 'Béliers et ogres' : 'Béliers'; row('belier', a); row('ogre', b); row('gobelin', escort('gobelin')); break;
-    case 92: fleet(0.9); a = put('chamane', 1 + menders); b = rest('ogre'); name = 'Ogres et chamanes'; shielded('ogre', b, a); row('gobelin', escort('gobelin')); break;
-    case 93: name = 'Ogres et béliers'; fleet(0.95); a = take('belier', 0.45, 8); row('ogre', rest('ogre')); row('belier', a); row('gobelin', escort('gobelin')); break;
-    case 94: name = 'Ogres et spectres'; fleet(0.97); a = take('ogre', 1); row('spectre', escort('spectre')); row('ogre', a); break;
-    case 95: name = 'Ogres et trolls'; fleet(0.9); row('ogre', take('ogre', 1)); row('troll', escort('troll')); break;
-    case 96: name = 'Ogres et loups'; fleet(0.97); row('ogre', take('ogre', 1)); row('loup', escort('loup')); break;
-    // --- slot 0, the boss ('@boss' is where it sails in) and its escort. No mender here: it would heal the boss too.
-    case 0: name = 'Navire amiral'; a = Math.min(50, 5 + tier); row('gobelin', a, 0.8); out.push(['@boss']); row('gobelin', a, 0.8); break;
-    case 1: name = 'L’amiral et ses éclaireurs'; weigh(1); row('loup', take('loup', 0.2)); out.push(['@boss']); row('gobelin', rest('gobelin'), 0.8); break;
-    case 2: name = 'L’amiral et ses orcs'; weigh(1); row('orc', take('orc', 0.5)); out.push(['@boss']); row('gobelin', rest('gobelin'), 0.8); break;
-    case 3: name = 'L’amiral et ses spectres'; weigh(1); row('spectre', take('spectre', 0.5)); out.push(['@boss']); row('gobelin', rest('gobelin'), 0.8); break;
-    case 4: name = 'L’amiral et ses diablotins'; weigh(0.97); row('nuee', take('nuee', 0.28)); out.push(['@boss']); row('gobelin', rest('gobelin'), 0.8); break;
-    case 5: weigh(0.97); a = take('belier', 0.5); name = 'L’amiral et ' + s(a, 'sa galère', 'ses béliers'); row('belier', a); out.push(['@boss']); row('gobelin', rest('gobelin'), 0.8); break;
-    case 6: name = 'L’amiral et ses trolls'; weigh(0.95); row('troll', take('troll', 0.5)); out.push(['@boss']); row('gobelin', rest('gobelin'), 0.8); break;
-    default: name = 'L’amiral et ses berserkers'; weigh(0.97); row('gobelin', take('gobelin', 0.6), 0.8); out.push(['@boss']); row('berserker', rest('berserker')); break;
-  }
-  if (late) { row(tw, 1, tw === 'ogre' ? 4 : 5.5); row(tw, late - 1, tw === 'loup' ? 0.3 : 0); }     // the gatecrashers, after a pause
-  return { name, parts: out };
-}
-
-// Does a wave weigh what the reference weighs? Tighter than the checker's own bounds, to keep a margin.
-function fits(n, parts) {
-  let hp = 0, gold = 0, heads = 0;
-  for (const p of parts) if (p[0] !== '@boss') { hp += WT[p[0]] * p[1]; gold += PAY[p[0]] * p[1]; heads += HEADS[p[0]] * p[1]; if (p[1] > 80) return false; }
-  const r = ref(n), rh = hp / r[0], rg = gold / r[1];
-  return rh > 0.83 && rh < 1.17 && rg > 0.83 && rg < 1.17 && rg / rh > 0.88 && rg / rh < 1.15 && heads <= 116;
 }
 let last = null;
 function plan(n) {
-  n = n >= 1 ? Math.floor(n) : 1;
-  if (last && last.n === n) return last;
-  const k = n % 10, v = variant(n);
-  let w = build(n, k, v, twist(n, v));
-  if (!fits(n, w.parts)) w = build(n, k, v, null);            // a safety net: drop the surprise, then fall back on the reference wave
-  if (!fits(n, w.parts)) w = build(n, k, 0, null);
-  for (const p of w.parts) if (p[1] > 80) p[1] = 80;          // beyond any wave a crew will ever see: keep the sea navigable
-  last = { n, name: w.name, parts: w.parts };
-  return last;
+  n = n >= 1 ? Math.floor(n) : 1; if (last && last.n === n) return last;
+  const at = Math.min(n, LASTNEW), k = n % 10, unit = id => WT[id] / base(at), one = id => own(BY[id]) / base(at);      // past the last newcomer everybody grows together
+  const pool = FOES.filter(f => f.since <= at && !KIDS.has(f.id) && one(f.id) > 0.085).sort((a, b) => b.since - a.since).map(f => f.id), small = FOES.filter(f => f.since <= at && KIDS.has(f.id) && one(f.id) > 0.03).map(f => f.id).pop();
+  const h = Math.imul(n, 0x9E3779B1) >>> 24, fresh = BY[pool[0]].since, rank = i => pool[i % pool.length], picks = [], add = (id, share) => { if (id && !picks.some(p => p[0] === id)) picks.push([id, share]); };
+  if (fresh === n) { add(rank(0), 0.62); if (k) add(rank(1), 0.38); }                                          // a newcomer leads the wave that brings it
+  else if (fresh === n - 1) { add(rank(1), 0.45); add(rank(0), 0.35); add(rank(2), 0.2); }
+  else if (k === 2 || k === 7) { const quick = pool.filter(id => BY[id].sp >= 74); add(quick[h % Math.max(1, Math.min(3, quick.length))], 0.65); add(h & 1 ? small : rank(0), 0.35); }      // a rush
+  else if (k === 9 || k === 5) { const big = pool.slice().sort((a, b) => BY[b].hp * (1 + (BY[b].armor || 0) * 0.3) - BY[a].hp * (1 + (BY[a].armor || 0) * 0.3)).filter(id => unit(id) > 0.3); add(big[h % Math.max(1, Math.min(2, big.length))], 0.6); add(rank(h % 3), 0.4); }      // the heavy ones
+  else { add(rank(h % 3), 0.45); add(rank((h % 3) + 1), 0.33); add(h & 4 ? small : rank((h % 3) + 2), 0.22); }
+  const H = ref(n); let left = H, heads = 0; const take = [];
+  for (const [id, share] of picks) { const cap = BY[id].mend ? 5 + Math.floor(n / 12) : Math.max(2, Math.floor(56 / Math.sqrt(HEADS[id]))), q = Math.max(1, Math.min(cap, Math.round(H * share / unit(id)))); take.push([id, q]); left -= q * unit(id); heads += q * HEADS[id]; }
+  if (left > 0.1 * H) { const id = pool.slice().sort((a, b) => unit(b) - unit(a)).find(x => !BY[x].mend && unit(x) <= left * 1.25) || rank(0), q = Math.max(1, Math.min(40, Math.round(left / unit(id)))), t = take.find(x => x[0] === id); if (t) t[1] += q; else take.push([id, q]); }      // the crowd is full: bigger ones make up the count
+  // the file: three rounds of every kind, closer together when there are many
+  const sum = take.reduce((a, [id, q]) => a + q * gapOf(BY[id]), 0), tight = Math.min(1, (16 + Math.min(26, n * 0.6)) / sum), rounds = take.length > 1 ? 3 : 1, parts = [], cut = (q, i) => Math.round(q * (i + 1) / rounds) - Math.round(q * i / rounds);
+  for (let i = 0; i < rounds; i++) { for (const [id, q] of take) { const c = cut(q, i); if (c) parts.push([id, c, Math.max(0.12, gapOf(BY[id]) * tight)]); } if (k === 0 && i === (rounds > 1 ? 1 : 0)) parts.push(['@boss']); }
+  const main = take.slice().sort((a, b) => b[1] * unit(b[0]) - a[1] * unit(a[0])), nm = ([id, q]) => q > 1 ? BY[id].many : BY[id].one, both = nm(main[0]) + (main[1] ? ' et ' + nm(main[1]) : ''), name = both.length <= 44 ? both : nm(main[0]);
+  return last = { n, name: name.charAt(0).toUpperCase() + name.slice(1), parts, load: take.reduce((a, [id, q]) => a + q * unit(id), 0) / H, take };
 }
-// wave n (1, 2, 3... without end) as [raider id, how many, seconds before each of them]. ['@boss'] marks where the wave's boss sails in.
-// The same id may come back several times, and a lone raider with a long gap is a pause before the group that follows.
-const waveParts = n => plan(n).parts.map(p => p.slice());
-const waveName = n => plan(n).name;
+// wave n (1, 2, 3... without end) as [raider id, how many, seconds before each of them]. ['@boss'] marks where the wave's boss comes in.
+const waveParts = n => plan(n).parts.map(p => p.slice()), waveName = n => plan(n).name;
 
 // ---------- drawing (flat view only: the 3D view has its own models). The canvas is already turned to the raider's heading.
 const LOOK = { gobelin: ['#7fae4a', '#7a4a2a'], loup: ['#6b6660', '#3d3935'], orc: ['#5f8f4a', '#5b636b'], chariot: ['#8a5a33', '#4b3322'], grouillot: ['#9bbf5a', '#8a3a2a'], spectre: ['#a9d8d2', '#5f9aa0'], ogre: ['#c49a6c', '#7a4a2a'], berserker: ['#5f8f4a', '#b8322a'], troll: ['#6f8fa0', '#46606e'],
   chamane: ['#7fae4a', '#7a3fa0'], nuee: ['#d8452e', '#8a1f18'], diablotin: ['#e0553a', '#8a1f18'], gargouille: ['#8b8f98', '#565a64'], belier: ['#7a4a2a', '#3a3f45'] };
 function drawFoe(c, P, e, t) {
-  const F = FOES[e.t], [skin, gear] = LOOK[F.id], r = F.r, step = Math.sin(t * 9 + e.id) * r * 0.16;
+  const F = FOES[e.t], [skin, gear] = LOOK[F.id] || ['#8f7f72', '#4b3f4a'], r = F.r, step = Math.sin(t * 9 + e.id) * r * 0.16;
   c.fillStyle = P.shadow; oval(c, 2, 3, r * 1.05, r * 0.9);
   if (F.id === 'nuee') { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? skin : gear; disc(c, r * 0.8 * Math.cos(i * 1.05 + t), r * 0.8 * Math.sin(i * 1.05 + t), r * 0.34); } return; }
   if (F.id === 'chariot' || F.id === 'belier') { c.fillStyle = gear; for (const x of [-0.6, 0.5]) for (const s of [-1, 1]) bar(c, r * x - 3, s * r * 0.75 - 2, 7, 4, 1); c.fillStyle = skin; bar(c, -r, -r * 0.65, r * 1.8, r * 1.3, 3); if (F.id === 'belier') { c.fillStyle = gear; bar(c, 0, -3, r * 1.35, 6, 2); } return; }
@@ -962,7 +822,7 @@ function drawFoe(c, P, e, t) {
   c.strokeStyle = '#2b2622'; c.lineWidth = Math.max(1.6, r * 0.14); if (F.id !== 'spectre') line(c, r * 0.1, r * 0.8, r * 1.05, r * 0.8);
 }
 
-return { FOES, waveParts, waveName, drawFoe };
+return { FOES, LASTNEW, waveParts, waveName, drawFoe, plan };
 })();
 </script>
 <script>
@@ -1092,6 +952,22 @@ window.CML = {
     chamane: 'Elle seule a vu, dans la fumée, ce qu’Orgueth compte faire de la Flamme. Elle soigne les siens et se tait : la vérité ne tient pas chaud.',
     nuee: 'Cinq diablotins qui se détestent, serrés en boule parce qu’Orgueth l’a ordonné. Au premier choc, ils retrouvent leur liberté et chacun accuse les autres.',
     diablotin: 'Une étincelle tombée du trône d’Orgueth, à qui des jambes ont poussé. Il ne sait pas encore pourquoi il court, mais il trouve ça très drôle.',
+    sanglier: 'Les clans du nord n’ont plus de foin pour les chevaux. Les sangliers, eux, mangent de tout, y compris les clôtures.',
+    bouclier: 'Il a démonté la porte de sa maison pour en faire un bouclier. Il compte bien la remettre en rentrant.',
+    salamandre: 'Elle est née dans une braise tombée de la citadelle. Elle revient simplement chez elle.',
+    cyclope: 'Un seul œil, et il sert surtout à regarder ses pieds. Il s’excuse quand il écrase quelqu’un de son camp.',
+    hurleuse: 'Elle chantait aux veillées, avant que le feu de son village ne s’éteigne. Elle n’a pas changé d’air, seulement de ton.',
+    araignee: 'Elle tisse avec la cendre des foyers morts. Ses petits voyagent sur son dos, parce que le sol est trop froid.',
+    araigneau: 'Première sortie. Il trouve la route très longue et les tours très hautes.',
+    centaure: 'Son troupeau gardait les plaines avant la neige. Il galope encore comme s’il y avait de l’herbe.',
+    gardien: 'Une borne de la route, que personne n’a saluée depuis mille ans. Elle a fini par se lever pour aller voir pourquoi.',
+    cerbere: 'Il gardait l’une des portes d’Orgueth. On lui a dit d’aller chercher le feu. Il pense que c’est un bâton.',
+    ombre: 'Ce qui reste quand une flamme s’éteint trop vite. Elle cherche la sienne dans toutes les lumières.',
+    geantgivre: 'Il fond un peu à chaque pas vers le sud, et il avance quand même. Personne ne lui a demandé s’il avait froid : il ne saurait pas répondre.',
+    sansvisage: 'Un chevalier de la garde d’Orgueth, du temps où le monde était encore froid. L’armure a continué sans lui.',
+    wyverne: 'Elle nichait au-dessus des forges, pour la chaleur. Les forges sont froides, alors elle a suivi la fumée.',
+    tourmenteur: 'Il tient le compte de ceux qui tombent, et il en relève un de temps en temps, pour que le compte soit rond.',
+    behemoth: 'Il dormait sous la montagne. Il ne sait rien de la guerre, ni de la Flamme. On l’a réveillé, et il est de mauvaise humeur.',
     gargouille: 'Elle ornait la citadelle avant la première chute. Mille ères sous la pluie, sans un merci : le jour où Orgueth lui a parlé, elle est descendue de son mur.',
     belier: 'Taillé dans le dernier chêne du nord. Trois gobelins le poussent de l’intérieur, à l’abri des flèches et de la conversation des autres.',
     seigneur: 'Gor a uni quarante clans en une seule nuit, à coups de tête. Il sait que le pacte avec Orgueth est un piège. Il compte prendre la Flamme le premier, et régler ce détail ensuite.',
@@ -2010,9 +1886,15 @@ const hpBase = n => BAL.hp0 * Math.pow(BAL.hpG, n - 1) * (1 + BAL.hpL * (n - 1))
 const goldBase = n => BAL.gold0 * (1 + BAL.goldL * (n - 1));
 const armorBase = n => BAL.armor0 * Math.pow(BAL.armorG, n - 1);
 // the same, for wave w of whatever is being played
+// On the spiral everyone has one strength, for good: pvOf, that of the wave that first brings it. Only past the last newcomer (wave 60) do they all grow together.
+// Those of the campaign, when they are called into the sandbox, have what they have the first time one meets them.
+const HOMES = {}, home = t => HOMES[t] || (HOMES[t] = (() => {
+  const F = FOES[t]; if (!F.zone) return [F.since || 1, hpBase(F.since || 1) * F.hp];
+  const L = CMA.LEVELS.find(q => q.boss === F.id || q.foes.includes(F.id)), pv = F.boss ? hpBase(L.v(L.waves)) * L.bossHp : hpBase(L.v(Math.ceil(L.waves / 2))) * F.hp * L.grit; let h = 1; while (h < 60 && hpBase(h + 1) * F.hp <= pv) h++; return [h, pv];
+})()), pvOf = t => home(t)[1], beyond = (t, w) => w <= CMF.LASTNEW ? 1 : hpBase(w) / hpBase(FOES[t].boss ? home(t)[0] : CMF.LASTNEW);
 let HARD = false, SAND = false;      // the run in play allows no mistake; or is a sandbox, where nothing is lost and nothing is earned
-const hpFor = (t, w) => LV ? (HARD ? LV.mercy : 1) * hpBase(LV.v(w)) * (FOES[t].boss ? LV.bossHp * (w < LV.waves ? 0.45 : 1) : FOES[t].hp * LV.grit) : hpBase(w) * FOES[t].hp;
-const goldFor = (t, w) => LV ? goldBase(LV.v(w)) * LV.step * (FOES[t].boss ? 16 : FOES[t].gold) : goldBase(w) * FOES[t].gold;
+const hpFor = (t, w) => LV ? (HARD ? LV.mercy : 1) * hpBase(LV.v(w)) * (FOES[t].boss ? LV.bossHp * (w < LV.waves ? 0.45 : 1) : FOES[t].hp * LV.grit) : pvOf(t) * beyond(t, w);
+const goldFor = (t, w) => LV ? goldBase(LV.v(w)) * LV.step * (FOES[t].boss ? 16 : FOES[t].gold) : goldBase(w) * FOES[t].gold * (FOES[t].boss ? 1 : Math.min(3, pvOf(t) * beyond(t, w) / (FOES[t].hp * hpBase(w))));
 const clearGold = w => LV ? (15 + 3 * LV.v(w)) * LV.step : 15 + 3 * w;
 const runesFor = w => LV ? Math.max(1, pearlsFor(Math.round(LV.v(w)))) : pearlsFor(w);
 const pearlsFor = n => Math.round(1 + Math.pow(n, 1.5) / 6) * (n % 10 === 0 ? 3 : 1);
@@ -2038,7 +1920,7 @@ function spawnList(n) {
 function waveName(n) {
   if (LV) return n > LV.waves && !SAND ? '' : CMA.waveName(LV, n);
   if (n % 10 === 0) { try { const b = CMB.bossFor(n), f = FOES[FID[b[0]]]; return b[1] > 1 ? b[1] + ' ' + f.many : f.one.charAt(0).toUpperCase() + f.one.slice(1); } catch (e) {} }
-  try { return String(CMF.waveName(n)).slice(0, 26); } catch (e) { return 'Assaillants'; }
+  try { return String(CMF.waveName(n)); } catch (e) { return 'Assaillants'; }
 }
 
 // ---------- permanent upgrades (bought with pearls, kept between runs). The elite towers have a node too, but it is earned, never bought.
@@ -2101,7 +1983,7 @@ const NOSEAT = { m: mods(NODES.map(() => 0), 0) };
 // ---------- state
 // the squares that touch the citadel: it stands on them, nobody builds there. They keep their numbers, so a run saved before this still opens, with whatever stood there
 const kept = p => Math.max(Math.abs(PLOTS[p].x - W.CX), Math.abs(PLOTS[p].y - W.CY)) < 80;
-const MAP = 6, MAPC = 8;                                // changes with the map: towers of an older map would land anywhere
+const MAP = 7, MAPC = 9;                                // changes with the map: towers of an older map would land anywhere
 // a plain game ends with a victory once this wave, the last new boss, is beaten; an endless one never does
 const LAST = 60, lastOf = S => S.camp ? CMA.LEVELS[S.camp - 1].waves : LAST, won = S => !S.endless && S.cleared >= lastOf(S) && S.lives > 0;
 // puts a map of the campaign in play (1 to 30), or the spiral (0)
@@ -2227,7 +2109,7 @@ function pay(S, amount) {
 // damage after armour and the like; returns what was really taken
 function hurt(S, e, dmg, t) {
   const F = FOES[e.t];
-  if (F.armor && !TOWERS[t.t].pierce) dmg = Math.max(dmg * 0.25, dmg - F.armor * armorBase(e.w));
+  if (F.armor && !TOWERS[t.t].pierce) dmg = Math.max(dmg * 0.25, dmg - F.armor * armorBase(LV ? e.w : e.w > CMF.LASTNEW ? e.w : home(e.t)[0]));
   if (F.boss) dmg *= (S.seats[t.s] || NOSEAT).m.boss;
   if (F.tough && dmg > F.tough * e.mh) dmg = F.tough * e.mh;
   e.hp -= dmg;
@@ -2454,14 +2336,10 @@ function applyCmd(S, si, c) {
       t.s = c.to;
       break;
     // ---------- the sandbox only
-    case 'S':                                   // call raiders: c.n of the kind c.t, as tough as those of the wave in hand
+    case 'S':                                   // call raiders: c.n of the kind c.t
       if (!live || !S.sand || !int(c.t, 0, FOES.length - 1) || !int(c.n, 1, 100) || S.extra.length > 300) return false;
       if (S.phase === 'prep') { S.wave++; S.summon = true; S.spawn = spawnList(S.wave); S.si = S.spawn.length; S.phase = 'wave'; S.timer = -1; }
       for (let i = 0; i < c.n; i++) S.extra.push([c.t, si + 4 * (S.extra.length % W.NR)]);
-      return true;
-    case 'W':                                   // the raiders called from now on are those of wave c.w
-      if (!live || !S.sand || !int(c.w, 1, 200)) return false;
-      S.cleared = c.w - 1; if (S.phase === 'prep') S.wave = c.w - 1; else { S.wave = c.w; S.spawn = spawnList(S.wave); S.si = S.spawn.length; }
       return true;
     case 'K':                                   // sweep: the raiders (0) or the towers (1)
       if (!live || !S.sand || !int(c.w, 0, 1)) return false;
@@ -2483,7 +2361,7 @@ function applyCmd(S, si, c) {
 function encode(S, whole) {
   let T = '', E = '';
   for (const t of S.towers) T += b36(t.p, 2) + b36(t.t, 1) + b36(t.l, 1) + b36(t.s * 3 + t.g, 1) + b36(Math.ceil(t.b / 2), 1);
-  const room = Math.max(40, Math.floor((BUDGET - 960 - T.length) / 13));
+  const room = Math.max(40, Math.floor((BUDGET - 960 - T.length) / 14));
   let list = S.enemies, ea = 0, eb = 46001;
   if (whole) list = list.slice(0, 4000);     // a save, not a message: no size limit to respect
   else if (list.length > room) {
@@ -2493,14 +2371,14 @@ function encode(S, whole) {
     list = all.slice(i, i + room); ea = i ? list[0].id : 0;
     if (i + room >= all.length) S._cur = 0; else { eb = list[list.length - 1].id; S._cur = eb; }
   } else S._cur = 0;
-  for (const e of list) E += b36(e.id, 3) + b36(e.t, 1) + b36(e.o, 1) + b36(e.d, 3) + b36(Math.max(1, e.hp / e.mh * 1295), 2) + b36(Math.ceil(e.sl / 2), 1) + b36(e.sf * 35, 1) + b36(S.wave - e.w, 1);
+  for (const e of list) E += b36(e.id, 3) + b36(e.t, 2) + b36(e.o, 1) + b36(e.d, 3) + b36(Math.max(1, e.hp / e.mh * 1295), 2) + b36(Math.ceil(e.sl / 2), 1) + b36(e.sf * 35, 1) + b36(S.wave - e.w, 1);
   return { m: S.camp ? MAPC : MAP, r: S.run, ph: PH.indexOf(S.phase), k: S.tick, w: S.wave, c: S.cleared, tm: S.timer, si: S.si, st: Math.ceil(S.st), L: S.lives, LM: S.livesMax,
     sp: S.speed, pz: S.paused ? 1 : 0, au: S.auto ? 1 : 0, en: S.endless ? 1 : 0, cl: S.camp, ch: S.hard ? 1 : 0, sb: S.sand ? 1 : 0, n: S.nid, g: S.rng, z: S.za.join(''), hd: S.hold ? 1 : 0, ea, eb,
     S: S.seats.map(s => s ? [s.pid, s.name, Math.round(s.gold * 10) / 10, packLv(s.lv), s.stars, s.ack, s.on ? 1 : 0, s.k, s.sv, Math.round(s.wx), Math.round(s.wy), s.mx, s.my] : 0), T, E };
 }
 function decode(o, prev) { const was = W.key, hard = HARD, sand = SAND, S = read(o, prev); if (!S) useLevel(was, hard, sand); return S; }      // a picture that makes no sense leaves the map as it was
 function read(o, prev) {
-  if (!o || typeof o !== 'object' || o.m !== (o.cl ? MAPC : MAP) || typeof o.T !== 'string' || typeof o.E !== 'string' || o.T.length % 6 || o.E.length % 13 || o.T.length > 6 * TOWERS_MAX || o.E.length > 52000) return null;
+  if (!o || typeof o !== 'object' || o.m !== (o.cl ? MAPC : MAP) || typeof o.T !== 'string' || typeof o.E !== 'string' || o.T.length % 6 || o.E.length % 14 || o.T.length > 6 * TOWERS_MAX || o.E.length > 52000) return null;
   if (!Array.isArray(o.S) || o.S.length !== MAXP || typeof o.z !== 'string' || !/^[01]+$/.test(o.z) || o.z.length !== MAXP) return null;
   if (!int(o.ph, 0, 3) || !num(o.k, 0, 1e12) || !int(o.w, 0, 1e6) || !int(o.c, 0, 1e6) || !num(o.tm, -1, 1e6) || !int(o.si, 0, 1e4) || !num(o.st, -5, 1e5)
     || !num(o.L, 0, 1e4) || !int(o.LM, 1, 1e4) || !int(o.sp, 1, 3) || !int(o.n, 1, 46001) || !num(o.g, 0, 4294967296) || !num(o.r, 0, 2147483647) || !int(o.ea, 0, 46001) || !int(o.eb, 0, 46001)) return null;
@@ -2528,8 +2406,8 @@ function read(o, prev) {
   }
   const was = new Map();
   if (prev && prev.run === S.run && S.phase === 'wave') for (const e of prev.enemies) was.set(e.id, e);
-  for (let i = 0; i < o.E.length; i += 13) {
-    const id = P(o.E, i, 3), t = P(o.E, i + 3, 1), own = P(o.E, i + 4, 1), d = P(o.E, i + 5, 3), hp = P(o.E, i + 8, 2), sl = P(o.E, i + 10, 1), sf = P(o.E, i + 11, 1), back = P(o.E, i + 12, 1);
+  for (let i = 0; i < o.E.length; i += 14) {
+    const id = P(o.E, i, 3), t = P(o.E, i + 3, 2), own = P(o.E, i + 5, 1), d = P(o.E, i + 6, 3), hp = P(o.E, i + 9, 2), sl = P(o.E, i + 11, 1), sf = P(o.E, i + 12, 1), back = P(o.E, i + 13, 1);
     if (!(id >= 1) || !(t < FOES.length) || !(own < MAXP * W.NR) || !(d >= 0) || !(hp >= 0) || !(sl >= 0) || !(sf >= 0) || !(back >= 0)) return null;
     const w = Math.max(1, S.wave - back), mh = hpFor(t, w), old = was.get(id), keep = old && old.t === t && old.w === w;
     was.delete(id);
@@ -2549,7 +2427,7 @@ const spiralList = n => { const k = LV; LV = null; lastWave = 0; const l = spawn
 // the waves that bring a boss
 const bossWave = (S, w) => S.camp ? !!CMA.bossOf(CMA.LEVELS[S.camp - 1], w) : w % 10 === 0;
 const api = { TOP, spiralList, doom, bossWave, useLevel, lastOf, runesFor, LEVELS: CMA.LEVELS, REGIONS: CMA.REGIONS, LAST, won, DOOM, fatal, kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
-  posAt, hpBase, goldBase, pearlsFor, starsFor, spawnList, waveName, nodeCost, nodeOpen, mods, price, worth, packLv, cleanLv, cleanName,
+  pvOf, posAt, hpBase, goldBase, pearlsFor, starsFor, spawnList, waveName, nodeCost, nodeOpen, mods, price, worth, packLv, cleanLv, cleanName,
   newState, top, seatSync, refresh, startRun, launch, spawnFoe, step, applyCmd, encode, decode };
 return api;
 })();
@@ -7073,6 +6951,23 @@ const FOE = {
   diablotin: k => imp(k, 0, 0, 0, 0.82),
   gargouille: k => { biped(k, { s: 0.98, wide: 1.1, skin: '#8b8f98', cloth: '#6f737c', horn: 1, eye: '#8fe2ff', boot: '#565a64' }); wings(k, '#565a64', -5, 20, 26, 1); },
   belier: k => { k.box('#5d3a22', -2, 12, 0, 46, 4, 22); for (const x of [-18, -2, 14]) k.cyl('#4b3322', x, 8, 0, 1.4, 1.4, 25, 6, PI / 2); k.box('#5d3a22', -4, 29, 0, 39, 2.6, 2.6); for (const x of [-14, 14]) { k.box('#5d3a22', x, 27.6, 0, 2.6, 2.2, 21); k.tor('#c9a86a', x, 21, 0, 5.6, 0.9, 0, PI / 2, 0, 10); } for (const s of [-1, 1]) { for (const x of [-18, -2, 14]) wheel(k, x, s * 13, 8); k.box('#7a4a2a', -4, 33, s * 7, 46, 2.4, 17, s * 0.62); for (const x of [-22, 14]) k.box('#5d3a22', x, 21, s * 9.4, 3, 16, 3); } k.rod('#6b4527', 8, 21, 0, 5, 54, 8); k.cone(PLATE, 41, 21, 0, 7, 14, 6, 0, 0, -PI / 2); k.tor(PLATE, 32, 21, 0, 5.4, 1.4, 0, PI / 2, 0, 10); for (const s of [-1, 1]) k.cone(BONE, 37, 26, s * 5, 1.8, 10, 5, s * 0.8); },
+  // ----- those who come after wave 20
+  sanglier: k => { const a = '#5d4636', b = '#42311f'; k.ball(a, -2, 16, 0, 16, 10, 9); k.ball(a, 13, 16, 0, 9, 8, 7.4); k.cone(b, 23, 14, 0, 4, 9, 6, 0, 0, -PI / 2); for (const s of [-1, 1]) { k.cone(BONE, 20, 18, s * 4.6, 1.5, 9, 5, 0, 0, -0.5); k.box('#ff5a3c', 18, 20, s * 4.4, 1.2, 1.6, 1.2); k.cone(b, 9, 25, s * 5, 2, 6, 4); for (const x of [-11, 8]) k.box(b, x, 4.5, s * 5, 4, 10, 4); } for (let i = 0; i < 6; i++) k.cone(b, 8 - i * 4.4, 26 - Math.abs(i - 2), 0, 1.8, 7, 4, 0, 0, 0.5); k.cyl(PLATE, -3, 18, 0, 10.6, 10.6, 9, 8, 0, 0, PI / 2); },
+  bouclier: k => { biped(k, { s: 1.1, wide: 1.2, skin: ORC, cloth: '#4a3a30', metal: PLATE, helm: PLATE, tusk: 1, arm: 'dagger' }); k.box('#6b4a2c', 13, 17, 0, 3, 30, 24); for (const y of [6, 17, 28]) k.box(PLATE, 14.6, y, 0, 1.4, 3, 25); k.ball('#9aa3aa', 15.4, 17, 0, 3.4, 4.4, 4.4, 0); for (const z of [-8, 8]) k.cone(C.iron2, 17, 23, z, 1.6, 6, 4, 0, 0, -PI / 2); },
+  salamandre: k => { const a = '#e2572b', b = '#8a2416'; k.ball(a, 0, 7, 0, 12, 5, 6); k.ball(a, 13, 9, 0, 6, 4, 5); k.cone(a, -19, 7, 0, 4, 22, 6, 0, 0, PI / 2); for (const s of [-1, 1]) { k.box('#ffe28a', 16, 12, s * 2.8, 1.6, 1.6, 1.4); for (const x of [-6, 7]) k.box(b, x, 3.4, s * 7.4, 3.4, 3, 7, 0, s * 0.3); } for (let i = 0; i < 5; i++) k.ball(b, 8 - i * 5, 11.4, i % 2 ? 2 : -2, 2, 1.2, 2, 0); k.part('glow'); for (let i = 0; i < 4; i++) k.cone(i % 2 ? C.fire2 : C.fire, 5 - i * 6, 15, 0, 2.2, 8, 5, 0, 0, 0.4); },
+  cyclope: k => { biped(k, { s: 1.75, wide: 1.25, skin: '#b58a6a', cloth: '#5b4a35', eye: '#b58a6a', arm: 'club' }); k.ball('#f6f1e0', 11, 44.5, 0, 3.4, 4.4, 4.4); k.ball('#2b5f8a', 13.6, 44.5, 0, 1.6, 2.3, 2.3, 0); k.box('#6b4527', 10.4, 50, 0, 3, 2, 10); k.cone(BONE, 4, 56, 0, 3, 11, 5); k.box(PLATE, 0, 37, -18, 15, 6, 13, 0.3); },
+  hurleuse: k => { robe(k, '#b9c9d6', 9.4, 25, 4); for (let i = 0; i < 6; i++) k.cone('#94a8b8', 8 * Math.cos(i * 1.05), 3, 8 * Math.sin(i * 1.05), 3, 9, 4, PI); k.ball('#e6eef2', 2, 32, 0, 5, 6, 4.8); k.ball('#1c2327', 6, 29.6, 0, 1.8, 2.8, 2, 0); for (const s of [-1, 1]) { k.box('#1c2327', 6, 33.6, s * 2, 1, 1.8, 1.4); k.box('#b9c9d6', 6, 24, s * 8, 12, 2.6, 2.6, 0, 0, 0.7); for (let i = 0; i < 3; i++) k.cone('#dfe9ee', -4 - i * 2, 31 - i * 3, s * (3 + i * 2), 1.8, 15, 4, 0, 0, 1.5 + i * 0.2); } k.part('glow').tor('#9fe8ff', 12, 30, 0, 4, 0.5, 0, PI / 2, 0, 12); k.tor('#9fe8ff', 17, 30, 0, 6.4, 0.4, 0, PI / 2, 0, 14); },
+  araignee: k => { const a = '#4a444c', b = '#2f2a33'; k.ball(a, -9, 15, 0, 13, 10, 11); k.ball(b, 7, 12, 0, 7, 6, 6.4); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const g = -0.75 + i * 0.5; k.box(b, 4 + 8 * Math.sin(g), 17, s * 12, 2, 2, 15, s * -0.5, s * g); k.box(b, 4 + 17 * Math.sin(g), 8.6, s * 20.4, 2, 2, 18, s * 1, s * g); } for (let i = 0; i < 3; i++) k.ball('#8f8a95', -12 + i * 4, 24 - i, (i - 1) * 4, 3, 2, 3, 0); k.part('glow'); for (const s of [-1, 1]) { k.ball('#ff7a2a', 13, 14, s * 2.4, 1.5, 0, 0, 0); k.ball('#ff7a2a', 12, 16.6, s * 3.8, 1, 0, 0, 0); } },
+  araigneau: k => { const b = '#4a444c'; k.ball(b, -3, 6, 0, 5, 4, 4.4); k.ball('#2f2a33', 3, 5, 0, 3, 2.6, 2.8, 0); for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) k.box('#2f2a33', 1 + (i - 1.5) * 3.4, 4, s * 6, 1, 1, 9, s * 0.6, s * (i - 1.5) * 0.35); k.box('#ff7a2a', 5.6, 6, s * 1.2, 0.8, 1, 0.8); } },
+  centaure: k => { const a = '#3a3138', b = '#241e24'; k.ball(a, -7, 19, 0, 15, 7.4, 7); for (const s of [-1, 1]) for (const x of [-16, 3]) { k.box(a, x, 9, s * 4.4, 3.6, 16, 3.6); k.box(b, x + 0.6, 1.4, s * 4.4, 4.6, 2.8, 4.4); } k.cone(b, -24, 18, 0, 3, 18, 5, 0, 0, PI - 0.5); biped(k, { s: 0.86, x: 6, y: 13, skin: '#a08070', cloth: '#5b2a33', metal: '#4b4250', horn: 1, arm: 'axe' }); k.box(a, 5, 21, 0, 9, 10, 10.6); },
+  gardien: k => { const a = '#8a8d85', b = '#6d706a'; for (const s of [-1, 1]) { k.box(b, 0, 7, s * 7, 10, 14, 9); k.box(a, 5, 20, s * 15, 9, 22, 9, 0, 0, 0.25); k.box(b, 9, 9, s * 15, 11, 9, 11); } k.put(new THREE.DodecahedronGeometry(1, 0), a, 0, 25, 0, 0.3, 0.4, 0, 14, 14, 15); k.box(b, 5, 40, 0, 11, 11, 12); k.box('#5f9443', -3, 38, 7, 12, 3, 9, 0.2); k.box('#5f9443', 2, 46, 0, 9, 1.6, 9); k.part('glow'); for (const s of [-1, 1]) k.box('#8dffd8', 10.8, 41, s * 2.8, 1, 2, 2.4); k.box('#8dffd8', 12.6, 26, 0, 1, 9, 2); k.box('#8dffd8', 12.6, 28, 0, 1, 2, 8); },
+  cerbere: k => { const a = '#4b2f2c', b = '#2f1d1c'; k.ball(a, -4, 17, 0, 16, 8, 8); for (const s of [-1, 1]) for (const x of [-14, 7]) k.box(b, x, 6, s * 5.4, 4.6, 13, 4.6); k.cone(a, -23, 21, 0, 3, 16, 5, 0, 0, PI / 2 - 0.5); for (const z of [-9, 0, 9]) { const y = z ? 24 : 28; k.rod(a, 11, y - 4, z * 0.8, 3.6, 10, 6, 3.4, 0.7); k.ball(a, 17, y, z, 5.4, 4.8, 4.6); k.box(b, 23, y - 1.4, z, 7, 3.4, 4); for (const s of [-1, 1]) { k.cone(b, 14, y + 6, z + s * 2.8, 1.6, 5, 4); k.box('#ffb03a', 21, y + 1.6, z + s * 2, 1, 1.4, 1.2); } k.tor(C.iron, 11, y - 3, z * 0.8, 4, 1, 0, PI / 2 - 0.5, 0, 9); } },
+  ombre: k => { const a = '#2a2340', b = '#3d3460'; k.cyl(a, 0, 14, 0, 8, 4, 20, 8); for (let i = 0; i < 6; i++) k.cone(a, 7 * Math.cos(i * 1.05), 1, 7 * Math.sin(i * 1.05), 2.8, 11, 4, PI); k.cone(b, 0, 28, 0, 7, 15, 8, 0, 0, 0.3); for (const s of [-1, 1]) { k.cone(a, 8, 16, s * 8, 2, 16, 4, 0, 0, -PI / 2 - 0.3); } k.part('glow'); for (const s of [-1, 1]) k.box('#c79bff', 5.4, 25.4, s * 2.2, 1, 1.6, 2); },
+  geantgivre: k => { const a = '#a9cfe0', I = '#dff3fb'; biped(k, { s: 2, wide: 1.25, skin: a, cloth: '#5d7f95', eye: '#ffffff', boot: '#476375', arm: 'club' }); k.cone(I, 11, 38, 0, 7, 20, 6, PI); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.cone(I, -3 + i * 3, 48 + i, s * (14 + i * 4), 3.2, 15, 5, s * 0.5, 0, 0); for (let i = 0; i < 5; i++) k.cone(I, 3 + 7 * Math.cos(i * 1.26), 61, 7 * Math.sin(i * 1.26), 2, 10, 4); },
+  sansvisage: k => { const m = '#2f3440', t = '#4b5263'; biped(k, { s: 1.28, wide: 1.1, skin: '#0c0d12', cloth: '#1f2029', metal: m, eye: '#0c0d12', boot: '#23262f', arm: 'axe' }); k.cyl(m, 2, 32, 0, 7.4, 6.4, 14, 8); k.cone(t, 1, 42, 0, 6.6, 8, 8); k.box('#0a0b0f', 8.4, 32, 0, 1.6, 9, 7); k.cone('#7f2a3a', -3, 47, 0, 2, 13, 5, 0, 0, 0.7); k.box('#5a1f2e', -9, 18, 0, 1.6, 30, 19, 0, 0, -0.14); k.part('glow').box('#9fdcff', 9.4, 33.4, 0, 0.8, 1.6, 5.4); },
+  wyverne: k => { const a = '#4f7a5c', b = '#345343'; k.ball(a, 0, 25, 0, 13, 6, 6); k.cone(a, -22, 25, 0, 4.4, 32, 6, 0, 0, PI / 2); k.cone(b, -38, 26, 0, 4, 8, 4, 0, 0, PI / 2); k.rod(a, 13, 29, 0, 3, 14, 6, 2.4, 0.7); k.ball(a, 20, 35, 0, 5, 3.6, 3.6); k.cone(a, 27, 34, 0, 2.6, 9, 5, 0, 0, -PI / 2 - 0.1); for (const s of [-1, 1]) { k.put(new THREE.ConeGeometry(13, 36, 3), b, -3, 29, s * 21, s * 1.3, 0, 0, 1, 1, 0.12); k.rod(a, 2, 30, s * 4, 1.2, 4, 5); k.cone(BONE, 17, 40, s * 2.6, 1, 7, 4, 0, 0, 0.8); k.box('#ffd95e', 23, 36.6, s * 2.6, 1.2, 1.2, 1); k.cone(BONE, 2, 17, s * 4, 1.4, 6, 4, PI); } },
+  tourmenteur: k => { biped(k, { s: 1.4, wide: 1.15, skin: '#a33527', cloth: '#2b1a22', horn: 1, eye: '#ffe28a', boot: '#1f1418', arm: 'staff' }); wings(k, '#4a1a20', -7, 30, 24, 1); k.tor('#8d979e', 0, 22, 0, 11.4, 1.1, PI / 2, 0, 0, 14); for (let i = 0; i < 4; i++) k.tor('#8d979e', 9 - i * 1.4, 19 - i * 3.4, 9, 1.6, 0.5, i % 2 ? PI / 2 : 0, 0, 0, 7); k.cone('#4a1a20', -12, 10, 0, 2.6, 22, 5, 0, 0, PI / 2 + 0.5); k.part('glow').ball('#ff7a2a', 12.6, 57, 14, 4.6); },
+  behemoth: k => { const a = '#6a5a63', b = '#493d47', g = '#8b7a80'; k.ball(a, -4, 30, 0, 30, 20, 20); k.ball(g, -8, 42, 0, 21, 12, 15); k.ball(a, 27, 28, 0, 14, 13, 13); k.box(b, 38, 21, 0, 15, 9, 15); for (const s of [-1, 1]) { for (const x of [-20, 12]) { k.cyl(b, x, 9, s * 14, 7.4, 8.4, 19, 7); for (const z of [-3, 0, 3]) k.cone(BONE, x + 7, 2.4, s * 14 + z, 1.5, 5, 4, 0, 0, -PI / 2); } k.cone(BONE, 40, 32, s * 9, 3.6, 24, 6, s * 0.35, 0, -0.8); k.cone(BONE, 43, 27, s * 5.6, 1.8, 8, 4); k.box('#ffb03a', 38.6, 33, s * 6, 1.8, 2.6, 2.8); } for (let i = 0; i < 6; i++) k.cone(b, 14 - i * 8, 53 - Math.abs(i - 2) * 2.6, 0, 4, 13, 5, 0, 0, 0.3); k.cone(a, -38, 27, 0, 7, 24, 6, 0, 0, PI / 2); k.part('glow'); for (let i = 0; i < 4; i++) k.box('#ff7a2a', -18 + i * 10, 35, 19.4 - Math.abs(i - 1.5), 6, 1.6, 1, 0.3, 0, 0.4); },
   // ----- the campaign: dinosaurs
   raptor: k => { const a = '#7f9b3f', b = '#5a7230'; k.ball(a, 0, 16, 0, 9, 6, 5); k.cone(a, -15, 17, 0, 4.4, 22, 6, 0, 0, PI / 2 + 0.1); k.rod(a, 8.5, 22, 0, 2.8, 13, 6, 2.2, 0.85); k.ball(a, 14, 28, 0, 4.6, 3.4, 3); k.box(a, 19, 27, 0, 8, 2.6, 3.4); k.box('#efe6cd', 19, 25.3, 0, 7, 0.9, 3); for (const s of [-1, 1]) { k.box(b, -1, 9, s * 4, 4, 11, 3, 0, 0, 0.3); k.box(b, 2, 2.4, s * 4, 8, 2.6, 3); k.box(b, 9, 16, s * 4.4, 6, 1.6, 1.6, 0, 0, -0.5); k.box('#ffd95e', 16, 29.4, s * 2.6, 1.4, 1.4, 1); } for (let i = 0; i < 5; i++) k.cone('#c4562b', 8 - i * 5, 23.4 - i * 0.7, 0, 1.3, 5, 4, 0, 0, 0.5); },
   ptero: k => { const a = '#a8704a', b = '#7d4c33'; k.ball(a, 0, 24, 0, 8, 4, 4); k.rod(a, 9, 26.5, 0, 2, 9, 6, 1.8, 0.5); k.ball(a, 14, 29, 0, 3.6, 2.8, 2.6); k.cone('#e6c27a', 21, 28, 0, 1.8, 12, 5, 0, 0, -PI / 2 - 0.1); k.cone('#c4392b', 10, 31.4, 0, 1.8, 10, 5, 0, 0, PI / 2 - 0.4); for (const s of [-1, 1]) { k.put(new THREE.ConeGeometry(11, 31, 3), b, -1, 26, s * 18, s * 1.45, 0, 0, 1, 1, 0.13); k.box(a, -8, 21, s * 2, 8, 1.6, 1.6, 0, 0, 0.3); k.box('#1c2327', 15.6, 30, s * 2.3, 1.2, 1.2, 0.8); } },
@@ -7823,7 +7718,7 @@ const HALO = ['#4fd0ff', '#ff2b3d', '#a53bff', '#ff7a10', '#ffd21f', '#ffffff'],
 const P1 = (n, cap, opt) => new Pool(M.other(n), cap, opt), siteP = P1('site', 16), giltP = P1('gilt', 24), manP = P1('builder', 4);
 const SHOT = { garde: ['arrow', 48], bombarde: ['bomb', 42], givre: ['shard', 40], sylve: ['arrow', 52], baliste: ['spear', 49], forge: ['flame', 40], foudre: ['bolt', 56], orgue: ['rocket', 42], archimage: ['orb', 103], titan: ['hammer', 52], arbre: ['leaf', 64] }, shotP = {}; for (const n of new Set(Object.values(SHOT).map(a => a[0]))) shotP[n] = P1(n, 24);
 const FH = {}; C.FOES.forEach((f, i) => { const g = M.foe(f.id); let h = 0; for (const k in g) h = Math.max(h, g[k].boundingBox.max.y); FH[i] = h; });
-const FLOAT = new Set(['spectre', 'liche', 'necromant', 'gargouille', 'ptero', 'sonde', 'mere', 'pleureuse']), WHEELS = new Set(['chariot', 'belier', 'hydre', 'rouleur', 'gelee']);
+const FLOAT = new Set(['spectre', 'liche', 'necromant', 'gargouille', 'ptero', 'sonde', 'mere', 'pleureuse', 'hurleuse', 'ombre', 'wyverne']), WHEELS = new Set(['chariot', 'belier', 'hydre', 'rouleur', 'gelee']);
 const FS = f => f.boss ? 1.25 : 1.3;
 
 let grow = null;
@@ -8305,7 +8200,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 18;
+const PROTO = 19;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
@@ -8662,22 +8557,22 @@ function paintFoe(cvs, t, turn) {
 }
 const askMark = (cvs, col) => { const c = cvs.getContext('2d'), n = cvs.width; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.fillStyle = col; c.font = '400 ' + Math.round(n * 0.55) + 'px "Grenze Gotisch","Alegreya Sans",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', n / 2, n * 0.54); };
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), pace = F => F.sp < 45 ? 'lente' : F.sp < 70 ? 'moyenne' : 'rapide';
-const book = { t: -1, wave: 1 }, LONGWAYS = new Set(['loup', 'chariot', 'belier', 'hydre', 'raptor', 'tricera', 'tyran', 'rouleur']), pose = t => LONGWAYS.has(C.FOES[t].id) ? -0.12 : -Math.PI / 2;      // in the bestiary nobody turns: the long ones are seen from the side, the others from the front
+const book = { t: -1 }, LONGWAYS = new Set(['loup', 'chariot', 'belier', 'hydre', 'raptor', 'tricera', 'tyran', 'rouleur', 'sanglier', 'salamandre', 'centaure', 'cerbere', 'behemoth']), pose = t => LONGWAYS.has(C.FOES[t].id) ? -0.12 : -Math.PI / 2;      // in the bestiary nobody turns: the long ones are seen from the side, the others from the front
 // where one met only in the campaign first shows up, and what it has there
 const firstAt = t => C.LEVELS.find(L => L.boss === C.FOES[t].id || L.foes.includes(C.FOES[t].id));
-const bookHp = t => C.FOES[t].zone ? (L => Math.round(C.hpBase(C.FOES[t].boss ? L.v(L.waves) : 1) * (C.FOES[t].boss ? L.bossHp : C.FOES[t].hp * L.grit)))(firstAt(t)) : Math.round(C.hpBase(Math.max(book.wave, C.FOES[t].since || 1)) * C.FOES[t].hp);       // what it has the next time it may come
+const bookHp = t => Math.round(C.pvOf(t));
 function showFoe(t, known, btn) {
   for (const o of document.querySelectorAll('.beast.sel')) o.classList.remove('sel'); btn.classList.add('sel');
   if (book.t === (known ? t : -2 - t)) return; book.t = known ? t : -2 - t;
   const F = C.FOES[t], big = $('kPic'), st = $('kStats'); st.textContent = '';
   if (!known) { askMark(big, '#cdb88f'); T('kName', 'Inconnu'); T('kTitle', ''); T('kLore', 'Personne n’est revenu pour le décrire. Il attend plus loin sur la route.'); return; }
   T('kName', cap1(F.one)); T('kTitle', F.title || ''); T('kLore', window.CML.foes[F.id] || '');
-  const w = Math.max(book.wave, F.since || 1), tr = cap1(traits(F).filter(x => !/^coûte/.test(x)).join(', '));
-  for (const [a, b] of [['Points de vie', bookHp(t).toLocaleString('fr-FR') + (F.zone ? ' au niveau ' + firstAt(t).n + ' de la campagne' : ' à la vague ' + w)], ['Allure', cap1(pace(F))], ['S’il passe', (F.zone ? F.boss && firstAt(t).fatal : C.doom(F, w)) ? (F.zone ? 'fin de la partie' : 'la citadelle tombe, fin de la partie') : ((F.leak || 1) > 1 ? F.leak + ' vies perdues' : '1 vie perdue') + (F.boss && !F.zone ? ', fin de la partie dès la vague ' + C.DOOM : '')], ['Particularité', tr]]) if (b) st.append(el('dt', '', a), el('dd', '', b));
+  const tr = cap1(traits(F).filter(x => !/^coûte/.test(x)).join(', '));
+  for (const [a, b] of [['Points de vie', bookHp(t).toLocaleString('fr-FR')], ['Arrive', F.zone ? 'au niveau ' + firstAt(t).n + ' de la campagne' : 'à la vague ' + (F.since || 1)], ['Allure', cap1(pace(F))], ['S’il passe', (F.zone ? F.boss && firstAt(t).fatal : C.doom(F, F.since || 1)) ? (F.zone ? 'fin de la partie' : 'la citadelle tombe, fin de la partie') : ((F.leak || 1) > 1 ? F.leak + ' vies perdues' : '1 vie perdue') + (F.boss && !F.zone ? ', fin de la partie dès la vague ' + C.DOOM : '')], ['Particularité', tr]]) if (b) st.append(el('dt', '', a), el('dd', '', b));
   paintFoe(big, t, pose(t));
 }
 function openBook() {
-  const seen = new Set(), upTo = Math.max(meta.best, live() ? S.wave : 0) + 1; book.wave = live() && going() ? Math.max(1, S.phase === 'wave' ? S.wave : S.wave + 1) : 1; book.t = -1;
+  const seen = new Set(), upTo = Math.max(meta.best, live() ? S.wave : 0) + 1; book.t = -1;
   const free = S.sand && live(); if (free) C.FOES.forEach((F, t) => seen.add(t));      // in the sandbox the whole book is open
   const mark = t => { if (t == null || seen.has(t)) return; seen.add(t); const F = C.FOES[t]; if (F.split) mark(C.FID[F.split[0]]); if (F.brood) mark(C.FID[F.brood[0]]); };
   for (let n = 1; n <= upTo; n++) for (const q of C.spiralList(n)) mark(q[0]);
@@ -8688,7 +8583,7 @@ function openBook() {
   C.FOES.forEach((F, t) => {
     const known = seen.has(t), d = el('button', 'beast' + (known ? '' : ' unknown')), cvs = document.createElement('canvas'), tx = el('div', '');
     cvs.width = cvs.height = 128; if (known) paintFoe(cvs, t, pose(t)); else askMark(cvs, '#cdb88f');
-    tx.append(el('b', '', known ? cap1(F.one) : 'Inconnu'), el('span', '', known ? bookHp(t).toLocaleString('fr-FR') + (F.zone ? ' PV, niveau ' + firstAt(t).n : ' PV, vague ' + Math.max(book.wave, F.since || 1)) : 'Pas encore croisé'));
+    tx.append(el('b', '', known ? cap1(F.one) : 'Inconnu'), el('span', '', known ? bookHp(t).toLocaleString('fr-FR') + (F.zone ? ' PV · niveau ' + firstAt(t).n : ' PV · vague ' + (F.since || 1)) : 'Pas encore croisé'));
     d.append(cvs, tx); d.onpointerenter = d.onfocus = d.onclick = () => showFoe(t, known, d);
     $(F.zone ? 'kZone' : t < C.NF ? 'kFoes' : 'kBoss').append(d); if (known && !first) first = [t, true, d];
   });
@@ -9041,11 +8936,8 @@ function paintSand() {
     C.FOES.forEach((F, t) => { const b = el('button', F.boss ? 'boss' : ''), c = document.createElement('canvas'); c.width = c.height = 88; paintFoe(c, t, pose(t)); b.title = cap1(F.one); b.setAttribute('aria-label', cap1(F.one)); b.append(c); b.onclick = () => { if (!act({ o: 'S', t, n: sand.n })) toast('Attends un peu : il en arrive déjà beaucoup.'); }; $('sFoes').append(b); });
   }
   [...$('sLvl').children].forEach((b, i) => b.classList.toggle('primary', i + 1 === sand.lvl)); [...$('sNum').children].forEach(b => b.classList.toggle('primary', b.textContent === '×' + sand.n));
-  const w = S.phase === 'prep' ? S.wave + 1 : S.wave; if (document.activeElement !== $('sWave') && +$('sWave').value !== w) $('sWave').value = w;
 }
-function goWave(by = 0) { const w = Math.max(1, Math.min(200, (Math.round(+$('sWave').value) || 1) + by)); $('sWave').value = w; act({ o: 'W', w }); }
-$('sLess').onclick = () => goWave(-1); $('sMore').onclick = () => goWave(1); $('sWave').onchange = () => goWave(); $('sWave').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('sWave').blur(); } };
-$('sKill').onclick = () => act({ o: 'K', w: 0 }); $('sRaze').onclick = async () => { if (await ask('Effacer toutes les tours ?', 'Le terrain sera vide.', 'Effacer')) { ui.sel = -1; act({ o: 'K', w: 1 }); } };
+$('sKill').onclick = () => act({ o: 'K', w: 0 }); $('sRaze').onclick = () => { ui.sel = -1; ui.fuse = false; act({ o: 'K', w: 1 }); };
 $('sFold').onclick = () => { const o = $('sand').classList.toggle('fold'); $('sFold').textContent = o ? 'Ouvrir' : 'Réduire'; $('sFold').setAttribute('aria-expanded', String(!o)); };
 // always the spiral: it is there to try towers together, not to rehearse a level of the campaign
 $('mSand').onclick = async () => {
