@@ -1749,6 +1749,8 @@ function launch(S) {
 
 const _p = [0, 0, 0];
 function rnd(S) { let x = S.rng | 0; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; S.rng = x >>> 0; return S.rng / 4294967296; }
+// from wave 40 on, a boss that reaches the citadel takes it whole, however many lives are left
+const DOOM = 40, fatal = (F, w) => !!F.boss && w >= DOOM;
 function spawnFoe(S, t, d, o, w) {
   const e = { id: S.nid, t, d, o, w, mh: hpBase(w) * FOES[t].hp, hp: 0, sl: 0, sf: 0, bn: 0, bt: 0, bs: -1, x: 0, y: 0, a: 0, vo: 0, out: 0, by: -1 };
   e.hp = e.mh; S.nid = S.nid % 46000 + 1;
@@ -1851,7 +1853,7 @@ function step(S, auth) {
     if (e.bt > 0) { e.bt--; e.hp -= e.bn * DT * TS; if (e.hp <= 0 && e.by < 0) e.by = e.bs; }      // burning
     if (F.regen && e.hp > 0 && e.hp < e.mh) e.hp = Math.min(e.mh, e.hp + F.regen * e.mh * DT);
     e.d += v * DT;
-    if (e.d >= PATH_L) { e.hp = -1; e.out = 1; S.lives -= F.leak || 1; S.ev.push(['leak', F.leak || 1]); continue; }
+    if (e.d >= PATH_L) { e.hp = -1; e.out = 1; const n = fatal(F, e.w) ? Math.max(0, S.lives) : F.leak || 1; S.lives -= n; S.ev.push(['leak', n]); continue; }
     posAt(e.d, _p, e.o); e.x = _p[0]; e.y = _p[1]; e.a = _p[2];
     if (F.mend && e.hp > 0 && (S.tick + e.id) % TPS === 0) {                                   // once a second, heals the raiders around it
       const r2 = F.mend[0] * F.mend[0];
@@ -2059,7 +2061,7 @@ function decode(o, prev) {
   return S;
 }
 
-return { kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
+return { DOOM, fatal, kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
   posAt, hpBase, goldBase, pearlsFor, starsFor, spawnList, waveName, nodeCost, nodeOpen, mods, price, worth, packLv, cleanLv, cleanName,
   newState, top, seatSync, refresh, startRun, launch, spawnFoe, step, applyCmd, encode, decode };
 })();
@@ -7587,7 +7589,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 10;
+const PROTO = 11;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
@@ -7925,7 +7927,8 @@ function traits(F) {
   if (F.split) a.push('laisse ' + F.split[1] + ' ' + name(F.split[0]) + ' en tombant');
   if (F.brood) a.push('lâche des ' + name(F.brood[0]) + ' en route');
   if (F.tough) a.push('aucun coup ne lui enlève plus de ' + pct(F.tough) + ' % de sa vie');
-  if ((F.leak || 1) > 1) a.push('coûte ' + F.leak + ' vies s’il passe');
+  if (C.fatal(F, F.since || 1)) a.push('coûte la citadelle s’il passe');
+  else if ((F.leak || 1) > 1) a.push('coûte ' + F.leak + ' vies s’il passe');
   return a;
 }
 // one creature on a canvas, at any size; turn: which way it looks
@@ -7947,7 +7950,7 @@ function showFoe(t, known, btn) {
   if (!known) { askMark(big, '#cdb88f'); T('kName', 'Inconnu'); T('kTitle', ''); T('kLore', 'Personne n’est revenu pour le décrire. Il attend plus loin sur la route.'); return; }
   T('kName', cap1(F.one)); T('kTitle', F.title || ''); T('kLore', window.CML.foes[F.id] || '');
   const w = Math.max(book.wave, F.since || 1), tr = cap1(traits(F).filter(x => !/^coûte/.test(x)).join(', '));
-  for (const [a, b] of [['Points de vie', bookHp(t).toLocaleString('fr-FR') + ' à la vague ' + w], ['Allure', cap1(pace(F))], ['S’il passe', (F.leak || 1) > 1 ? F.leak + ' vies perdues' : '1 vie perdue'], ['Particularité', tr]]) if (b) st.append(el('dt', '', a), el('dd', '', b));
+  for (const [a, b] of [['Points de vie', bookHp(t).toLocaleString('fr-FR') + ' à la vague ' + w], ['Allure', cap1(pace(F))], ['S’il passe', C.fatal(F, w) ? 'la citadelle tombe, fin de la partie' : ((F.leak || 1) > 1 ? F.leak + ' vies perdues' : '1 vie perdue') + (F.boss ? ', fin de la partie dès la vague ' + C.DOOM : '')], ['Particularité', tr]]) if (b) st.append(el('dt', '', a), el('dd', '', b));
   paintFoe(big, t, pose(t));
 }
 function openBook() {
