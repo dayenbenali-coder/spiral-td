@@ -618,10 +618,13 @@ function build(D) {
     let lo = 0, hi = L.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= d) lo = m; else hi = m; }
     const f = (d - L[lo]) / (L[hi] - L[lo]); out[0] = X[lo] + (X[hi] - X[lo]) * f; out[1] = Y[lo] + (Y[hi] - Y[lo]) * f; out[2] = Math.atan2(Y[hi] - Y[lo], X[hi] - X[lo]); return out;
   };
+  const river = D.river ? Object.assign(bend(D.river.pts.map(q => [FX + q[0] * STEP, FY + q[1] * STEP]), 120), { w: D.river.w, k: D.river.k || 'eau' }) : null;
+  const inRiver = (x, y, m) => { if (!river) return false; for (let i = 1; i < river.X.length; i++) if (segDist(river.X, river.Y, i, x, y) < river.w / 2 + m) return true; return false; };
+  const sights = (D.sights || []).map(s => ({ k: s[0], x: FX + s[1] * STEP, y: FY + s[2] * STEP, r: s[3] * STEP, s: s[4], a: s[5] || 0 }));
   const gates = R.map(r => [r.X[0], r.Y[0], Math.atan2(r.Y[1] - r.Y[0], r.X[1] - r.X[0])]);
   let free = []; for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) {
     const x = (i + 0.5) * SQ, y = (j + 0.5) * SQ;
-    if (x < FX || x > FX + FW || y < FY || y > FY + FH || Math.hypot(x - KX, y - KY) < COVE + 34 || gates.some(g => Math.hypot(g[0] - x, g[1] - y) < 105) || wet(x, y, 30) || inLake(x, y, 26) || dist(x, y) < CHAN / 2 + 28) continue;
+    if (x < FX || x > FX + FW || y < FY || y > FY + FH || Math.hypot(x - KX, y - KY) < COVE + 34 || gates.some(g => Math.hypot(g[0] - x, g[1] - y) < 105) || wet(x, y, 30) || inLake(x, y, 26) || inRiver(x, y, 26) || sights.some(s => s.r && Math.hypot(s.x - x, s.y - y) < s.r + 14) || dist(x, y) < CHAN / 2 + 28) continue;
     free.push([x, y, i, j]);
   }
   // the players' flags: four dry squares close to what is defended; nobody builds there
@@ -629,9 +632,9 @@ function build(D) {
   for (const p of near) if (flags.length < 4 && flags.every(f => Math.hypot(f[0] - p[0], f[1] - p[1]) > 90)) flags.push(p); while (flags.length < 4) flags.push(near[flags.length] || [KX, KY + 90]);
   free = free.filter(p => !flags.includes(p));
   const cells = new Int16Array(NG * NG).fill(-1), plots = free.map(([x, y, i, j], n) => { cells[j * NG + i] = n; return { x, y, z: 0 }; });
-  return MADE[D.n] = { CX: KX, CY: KY, PATH_L: long, ROADS: R, NR, GATES: gates, POOLS: [0, 1, 2, 3].map(k => gates[k % NR]), FLAG: flags.map(f => [f[0], f[1]]), PLOTS: plots, LAKES: lakes, SEA: D.sea || '', shoreY, wet, inLake, pathDist: dist, posAt: at2,
+  return MADE[D.n] = { CX: KX, CY: KY, PATH_L: long, ROADS: R, NR, GATES: gates, POOLS: [0, 1, 2, 3].map(k => gates[k % NR]), FLAG: flags.map(f => [f[0], f[1]]), PLOTS: plots, LAKES: lakes, RIVER: river, inRiver, SIGHTS: sights, SEA: D.sea || '', shoreY, wet, inLake, pathDist: dist, posAt: at2,
     squareOf: (x, y) => { const i = Math.floor(x / SQ), j = Math.floor(y / SQ); return i >= 0 && j >= 0 && i < NG && j < NG ? cells[j * NG + i] : -1; },
-    spawnAt: o => R[(o >> 2) % NR].off + 46 + (o & 3) * 22, bounds: () => [FX - 90, FY - 110, FX + FW + 90, FY + FH + 90] };
+    spawnAt: o => R[(o >> 2) % NR].off + 46 + (o & 3) * 22, bounds: () => [FX - 90, FY - (D.marks ? 590 : 110), FX + FW + 90, FY + FH + 90] };
 }
 const FIELD = { x: FX, y: FY, w: FW, h: FH, step: STEP };
 
@@ -1087,6 +1090,7 @@ window.CML = {
 <script>
 // ===== The campaign: thirty maps, from the citadel to the throne of the Fireless King. Data and arithmetic only, no DOM. =====
 // A map is a field of 20 by 13 steps (a step is 100 world units). paths: the roads, from a gate to what is defended (the last point).
+// sights: what makes this map unlike the others: [model, x, y, radius kept free of towers, size, turn]. marks: the same, beyond the field. river: { w: width in units, k: kind, pts }.
 // lakes: [x, y, half width, half height]. sea: 's' (the south is water from `shore` down) or 'all' (an island). soft: how wide the bends are.
 window.CMA = (() => {
 'use strict';
@@ -1109,82 +1113,111 @@ const REGIONS = {
 const LEVELS = [
   // ---------- the citadel
   { r: 'plaine', name: 'Les prés du château', text: 'Ils arrivent par les prés, comme la dernière fois. Cette fois, tu les attends.', foes: ['gobelin', 'loup'],
-    paths: [[[0, 3], [16, 3], [16, 7], [4, 7], [4, 11], [17, 11]]], lakes: [[10, 5, 1.6, 0.7]] },
+    paths: [[[0, 3], [16, 3], [16, 7], [4, 7], [4, 11], [17, 11]]], lakes: [[10, 5, 1.6, 0.7]],
+    sights: [['ferme', 1.9, 7, 1.2, 1]] },
   { r: 'plaine', name: 'Le vieux moulin', text: 'Le meunier a laissé les clés et un mot : « Gardez-moi une place au chaud. »', foes: ['gobelin', 'loup', 'chariot'],
-    paths: [[[0, 11], [17, 11], [17, 2], [3, 2], [3, 8], [14, 8], [14, 5], [8, 5]]] },
+    paths: [[[0, 11], [17, 11], [17, 2], [3, 2], [3, 8], [14, 8], [14, 5], [8, 5]]],
+    sights: [['moulin', 18.8, 5.6, 1, 1.25]] },
   { r: 'plaine', name: 'La croisée', text: 'Deux portails, une seule route à la fin. C’est là qu’il faut bâtir.', foes: ['gobelin', 'chariot', 'loup', 'orc'],
-    paths: [[[0, 2], [16, 2], [16, 5], [4, 5], [4, 7], [18, 7]], [[0, 12], [16, 12], [16, 9], [4, 9], [4, 7], [18, 7]]] },
+    paths: [[[0, 2], [16, 2], [16, 5], [4, 5], [4, 7], [18, 7]], [[0, 12], [16, 12], [16, 9], [4, 9], [4, 7], [18, 7]]],
+    sights: [['batisseur', 1.9, 7, 1, 1.15, 0.9]] },
   { r: 'plaine', name: 'Le pont de la Flamme', text: 'Gor le Broyeur mène la charge. S’il tombe ici, la route vers le nord est ouverte.', foes: ['orc', 'gobelin', 'loup', 'berserker'], boss: 'seigneur',
-    paths: [[[0, 6], [16, 6], [16, 2], [5, 2], [5, 11], [17, 11]]], lakes: [[10.5, 8.6, 2.6, 1]],
+    paths: [[[0, 6], [16, 6], [16, 2], [5, 2], [5, 11], [17, 11]]], river: { w: 78, pts: [[10, -9], [10, 2.9], [11, 4.1], [11, 7.2], [9.6, 8.6], [9.6, 22]] },
+    sights: [['pont', 10, 2, 0, 0.9], ['pont', 11, 6, 0, 0.9], ['pont', 9.6, 11, 0, 0.9]],
     won: 'Attendre la prochaine attaque ? Non. Tu prends une braise, et tu vas la porter au roi qui n’a jamais eu chaud.' },
   // ---------- the coast
   { r: 'plage', name: 'La plage aux coquilles', text: 'Le sable garde les empreintes. Il y en a beaucoup, et toutes vont vers toi.', foes: ['gobelin', 'loup', 'grouillot', 'spectre'], soft: 130, sea: 's', shore: 10.6,
-    paths: [[[0, 1.5], [3, 1.5], [5, 8.5], [8, 1.5], [11, 8.5], [14, 1.5], [17, 8.5]]] },
+    paths: [[[0, 1.5], [3, 1.5], [5, 8.5], [8, 1.5], [11, 8.5], [14, 1.5], [17, 8.5]]],
+    sights: [['conque', 18.7, 3.6, 1, 1.2], ['conque', 1.3, 6.4, 0.9, 1, 2.4]] },
   { r: 'plage', name: 'L’île aux crabes', text: 'De l’eau partout. Personne ne fuira, ni eux, ni toi.', foes: ['orc', 'spectre', 'chariot', 'loup'], soft: 90, sea: 'all',
-    paths: [[[10, 0.4], [10, 2.5], [3, 2.5], [3, 10.5], [17, 10.5], [17, 3], [13.5, 3], [13.5, 7.5], [8, 7.5]]] },
+    paths: [[[10, 0.4], [10, 2.5], [3, 2.5], [3, 10.5], [17, 10.5], [17, 3], [13.5, 3], [13.5, 7.5], [8, 7.5]]],
+    sights: [['crabe', 5.6, 5, 1.1, 1.15, 0.3], ['crabe', 15.3, 7.4, 0.9, 0.85, -0.4], ['crabe', 11, 9.1, 0.8, 0.7, 0.1]] },
   { r: 'plage', name: 'La grotte des marées', text: 'Ils sortent des deux côtés de la baie, avec la marée.', foes: ['spectre', 'berserker', 'gobelin', 'ogre'], sea: 's', shore: 12,
-    paths: [[[0, 10], [7, 10], [7, 6.5], [2, 6.5], [2, 2], [10, 2], [10, 8]], [[20, 10], [13, 10], [13, 6.5], [18, 6.5], [18, 2], [10, 2], [10, 8]]] },
+    paths: [[[0, 10], [7, 10], [7, 6.5], [2, 6.5], [2, 2], [10, 2], [10, 8]], [[20, 10], [13, 10], [13, 6.5], [18, 6.5], [18, 2], [10, 2], [10, 8]]],
+    sights: [['grotte', 10, 10.9, 1.3, 1]] },
   // ---------- the jungle
   { r: 'jungle', name: 'La lisière', text: 'Les oiseaux se taisent par vagues. C’est un bon système d’alarme.', foes: ['grouillot', 'loup', 'troll', 'berserker'], soft: 120,
-    paths: [[[0, 6], [3, 2], [7, 2], [8, 6], [5, 10], [9, 12], [13, 10], [12, 5], [15, 2], [18, 5], [17, 10]]], lakes: [[9.9, 8.4, 1.1, 0.9]] },
+    paths: [[[0, 6], [3, 2], [7, 2], [8, 6], [5, 10], [9, 12], [13, 10], [12, 5], [15, 2], [18, 5], [17, 10]]], lakes: [[9.9, 8.4, 1.1, 0.9]],
+    sights: [['geant', 1.9, 9.6, 1, 1]] },
   { r: 'jungle', name: 'Le temple englouti', text: 'Un peuple a bâti ici sa propre route qui tourne. Elle a tenu plus longtemps que lui.', foes: ['troll', 'chariot', 'orc', 'nuee'],
-    paths: [[[0, 12], [18, 12], [18, 1], [2, 1], [2, 9], [15, 9], [15, 4], [5, 4], [5, 6.5], [10, 6.5]]] },
+    paths: [[[0, 12], [18, 12], [18, 1], [2, 1], [2, 9], [15, 9], [15, 4], [5, 4], [5, 6.5], [10, 6.5]]],
+    sights: [['temple', 12.8, 6.5, 1.4, 0.95]] },
   { r: 'jungle', name: 'Le cœur vert', text: 'Dame Cendre t’attend au milieu. Le givre ne lui fait rien, et elle ne vient jamais seule.', foes: ['spectre', 'troll', 'nuee', 'ogre'], boss: 'liche',
     paths: [[[0, 2], [4, 2], [4, 11], [8, 11], [8, 2], [12, 2], [12, 11], [16, 11], [16, 6], [18, 6]]], lakes: [[6, 5, 0.8, 1.5], [14, 6, 0.8, 1.8]],
+    sights: [['coeur', 10, 6.5, 1.1, 1.15]],
     won: 'Derrière elle, un portail tourne à l’envers. De l’autre côté, quelque chose rugit, et ce n’est pas un orc.' },
   // ---------- odd gate: the dinosaurs
   { r: 'dinos', name: 'La vallée des géants', text: 'Des fougères hautes comme des tours. Et ce qui les mange.', foes: ['raptor', 'ptero', 'tricera'], soft: 150,
-    paths: [[[20, 2.5], [4, 2.5], [4, 6.8], [16, 6.8], [16, 11], [3, 11]]], marks: [['volcan', 4, -3.4, 1.1]] },
+    paths: [[[20, 2.5], [4, 2.5], [4, 6.8], [16, 6.8], [16, 11], [3, 11]]], marks: [['volcan', 4, -3.4, 1.1]],
+    sights: [['longcou', 9.6, 4.8, 1.4, 1.2]] },
   { r: 'dinos', name: 'Le volcan endormi', text: 'Il dort. La Grande Mâchoire, non.', foes: ['raptor', 'tricera', 'ptero'], boss: 'tyran', soft: 140,
-    paths: [[[10, 13], [9.5, 11.5], [4, 11], [2, 6.5], [4, 2], [10, 1.5], [16, 2], [18, 6], [16, 9.5], [13, 9]]], lakes: [[9, 6.2, 2.7, 1.9, 'lave']],
+    paths: [[[10, 13], [9.5, 11.5], [4, 11], [2, 6.5], [4, 2], [10, 1.5], [16, 2], [18, 6], [16, 9.5], [13, 9]]],
+    sights: [['volcan', 9, 5.9, 2.3, 0.8]],
     won: 'Le portail se referme dans un grand bruit d’ailes. Retour à ton siècle, à peu de chose près.' },
   // ---------- the desert
   { r: 'desert', name: 'La mer de dunes', text: 'La route disparaît sous le sable, puis revient. Eux aussi.', foes: ['loup', 'orc', 'diablotin', 'nuee'], soft: 100,
-    paths: [[[0, 6.5], [12, 6.5], [12, 11], [3, 11], [3, 2], [17, 2], [17, 8]]] },
+    paths: [[[0, 6.5], [12, 6.5], [12, 11], [3, 11], [3, 2], [17, 2], [17, 8]]],
+    sights: [['navire', 7.5, 8.8, 1.3, 1.1, 0.3]] },
   { r: 'desert', name: 'L’oasis', text: 'La seule eau à trois jours de marche. Tout le monde le sait.', foes: ['chamane', 'troll', 'berserker', 'chariot'],
-    paths: [[[0, 4.5], [5, 4.5], [5, 1.5], [16, 1.5], [16, 6.5], [18, 6.5]], [[0, 8.5], [5, 8.5], [5, 11.5], [16, 11.5], [16, 6.5], [18, 6.5]]], lakes: [[10.5, 6.5, 2.8, 1.5]] },
+    paths: [[[0, 4.5], [5, 4.5], [5, 1.5], [16, 1.5], [16, 6.5], [18, 6.5]], [[0, 8.5], [5, 8.5], [5, 11.5], [16, 11.5], [16, 6.5], [18, 6.5]]], lakes: [[10.5, 6.5, 2.8, 1.5]],
+    sights: [['caravane', 10.5, 9.7, 1, 1], ['caravane', 11, 3.3, 0.9, 0.9, 0.3]] },
   { r: 'desert', name: 'La cité ensevelie', text: 'Le Porte-Braise vole ce qui brûle encore. Il a senti ta lanterne.', foes: ['orc', 'chamane', 'diablotin', 'gargouille'], boss: 'ardent',
     paths: [[[20, 12], [2, 12], [2, 8.5], [17, 8.5], [17, 5], [2, 5], [2, 1.5], [18, 1.5]]],
+    sights: [['cite', 9.5, 10.3, 1.2, 1], ['cite', 10.5, 3.3, 1.1, 0.9, 0.5]],
     won: 'Dans les ruines, un portail s’ouvre sur la nuit. Une nuit avec deux lunes.' },
   // ---------- odd gate: the visitors
   { r: 'aliens', name: 'Le cratère', text: 'Ils regardent ta tour. Ils notent quelque chose. Ils avancent.', foes: ['gris', 'sonde', 'gelee'],
-    paths: [[[0, 2], [9, 2], [15, 7], [9, 12], [3, 7], [9, 7]]], lakes: [[16.5, 11.3, 1.6, 0.9, 'acide'], [16.8, 2.2, 1.4, 0.9, 'acide']] },
+    paths: [[[0, 2], [9, 2], [15, 7], [9, 12], [3, 7], [9, 7]]], lakes: [[16.5, 11.3, 1.6, 0.9, 'acide'], [16.8, 2.2, 1.4, 0.9, 'acide']],
+    sights: [['cratere', 9, 9.4, 1.1, 1]] },
   { r: 'aliens', name: 'La station perdue', text: 'Quelque chose de très grand vient de cacher les deux lunes.', foes: ['sonde', 'gris', 'gelee'], boss: 'mere',
     paths: [[[0, 12], [8, 12], [8, 9], [3, 9], [3, 3], [10, 3], [10, 6]], [[20, 12], [12, 12], [12, 9], [17, 9], [17, 3], [10, 3], [10, 6]]],
+    sights: [['station', 10, 9.6, 1.1, 1.1]],
     won: 'Le vaisseau se pose, éteint. Le ciel redevient le tien, et il commence à neiger.' },
   // ---------- the white mountains
   { r: 'neige', name: 'Le col blanc', text: 'La pente, la neige, le vent. Et eux, qui sont d’ici.', foes: ['loup', 'orc', 'troll', 'gargouille'], soft: 80,
-    paths: [[[0, 12], [16, 10.8], [18, 8.8], [4, 7.6], [2, 5.4], [16, 4.2], [18, 2], [8, 1.5]]] },
+    paths: [[[0, 12], [16, 10.8], [18, 8.8], [4, 7.6], [2, 5.4], [16, 4.2], [18, 2], [8, 1.5]]],
+    sights: [['refuge', 1.7, 9.5, 1, 1]] },
   { r: 'neige', name: 'Le lac gelé', text: 'La glace tient. Tu ne parierais pas un ogre dessus.', foes: ['ogre', 'spectre', 'chamane', 'loup'],
-    paths: [[[0, 2], [18, 2], [18, 11], [3, 11], [3, 6.5], [6, 6.5]]], lakes: [[12, 6.5, 4, 2.2, 'glace']] },
+    paths: [[[0, 2], [18, 2], [18, 11], [3, 11], [3, 6.5], [6, 6.5]]], lakes: [[12, 6.5, 4, 2.2, 'glace']],
+    sights: [['drakkar', 12, 6.5, 1.4, 1.35, 0.25]] },
   { r: 'neige', name: 'Le pont des vents', text: 'Leurs routes se croisent au milieu. Ce serait dommage de ne pas en profiter.', foes: ['gargouille', 'berserker', 'orc', 'belier'],
-    paths: [[[0, 1.5], [5, 1.5], [13, 11.5], [18, 11.5], [18, 6.5]], [[0, 11.5], [5, 11.5], [13, 1.5], [18, 1.5], [18, 6.5]]] },
+    paths: [[[0, 1.5], [5, 1.5], [13, 11.5], [18, 11.5], [18, 6.5]], [[0, 11.5], [5, 11.5], [13, 1.5], [18, 1.5], [18, 6.5]]], river: { w: 92, k: 'vide', pts: [[15.4, -9], [15.4, 3], [14.8, 5], [14.8, 8], [15.4, 10], [15.4, 22]] },
+    sights: [['pontbois', 15.4, 1.5, 0, 1], ['pontbois', 15.4, 11.5, 0, 1]] },
   { r: 'neige', name: 'Le village des orcs', text: 'Les maisons sont vides, les âtres sont froids. Seul le Vieux Bloc est resté, sur ordre.', foes: ['belier', 'troll', 'ogre', 'gargouille'], boss: 'golem',
     paths: [[[20, 11.5], [4, 11.5], [1.5, 9], [1.5, 4], [4, 1.5], [16, 1.5], [18, 4], [18, 7], [16, 8.6], [6, 8.6], [4.6, 7.2], [4.6, 5.8], [6, 4.8], [11, 5]]],
+    sights: [['huttes', 8.2, 6.7, 1.2, 1], ['huttes', 15.3, 5.6, 1.1, 0.95], ['huttes', 11, 10.1, 0.9, 0.75]],
     won: 'Avant de partir, tu laisses une braise dans chaque maison. Quelqu’un finira bien par rentrer.' },
   // ---------- odd gate: the machines
   { r: 'robots', name: 'La ville de fer', text: 'Plus de bois, plus de bêtes, plus personne. Et tout marche encore.', foes: ['automate', 'rouleur'], soft: 30,
-    paths: [[[0, 2], [4, 2], [4, 5.5], [8, 5.5], [8, 2], [12, 2], [12, 5.5], [17, 5.5], [17, 9], [3, 9], [3, 11.7], [14, 11.7]]] },
+    paths: [[[0, 2], [4, 2], [4, 5.5], [8, 5.5], [8, 2], [12, 2], [12, 5.5], [17, 5.5], [17, 9], [3, 9], [3, 11.7], [14, 11.7]]],
+    sights: [['tours', 10, 4, 1.1, 1], ['tours', 14.7, 3.2, 1.1, 1], ['tours', 9, 7.3, 1, 0.85]] },
   { r: 'robots', name: 'L’usine sans fin', text: 'Elle fabrique des machines qui fabriquent l’usine. Unité Zéro surveille.', foes: ['automate', 'rouleur'], boss: 'colosse', soft: 30,
     paths: [[[0, 4], [13, 4], [13, 11], [7, 11], [7, 1.5], [18, 1.5], [18, 8]]], lakes: [[3.5, 8.5, 1.8, 1.4, 'acide']],
+    sights: [['usine', 10, 7.5, 1.5, 1.15]],
     won: 'Les machines s’arrêtent une à une. La dernière lumière de la ville, c’est ta lanterne.' },
   // ---------- odd gate: the cursed
   { r: 'maudits', name: 'Le village sans feu', text: 'Ils ne t’en veulent pas. Ils ont froid, et tu portes la seule lumière.', foes: ['maudit', 'pleureuse', 'chevalier'], soft: 110,
-    paths: [[[20, 3], [15, 2], [13, 6], [17, 10], [12, 12], [8, 9], [10, 4], [6, 2], [3, 5], [5, 9], [3, 11]]] },
+    paths: [[[20, 3], [15, 2], [13, 6], [17, 10], [12, 12], [8, 9], [10, 4], [6, 2], [3, 5], [5, 9], [3, 11]]],
+    sights: [['maisons', 17.8, 5.7, 1.1, 1], ['maisons', 6.6, 5.9, 1.1, 1]] },
   { r: 'maudits', name: 'Le cimetière des rois', text: 'Le roi maudit ne partage pas. Il ne l’a jamais fait.', foes: ['chevalier', 'maudit', 'pleureuse'], boss: 'roi',
     paths: [[[0, 1.5], [11, 1.5], [11, 4], [4, 4], [4, 6.5], [17, 6.5]], [[0, 11.5], [11, 11.5], [11, 9], [4, 9], [4, 6.5], [17, 6.5]]],
+    sights: [['mausolee', 14.7, 3.5, 1.2, 1.15], ['mausolee', 14.7, 9.6, 1.1, 0.95]],
     won: 'Tu rallumes l’âtre du château mort. Derrière, l’horizon est noir, et la montagne te regarde.' },
   // ---------- the black lands
   { r: 'demons', name: 'Les portes de cendre', text: 'Ici, la route est taillée en dents. Elle mord.', foes: ['diablotin', 'nuee', 'gargouille', 'berserker'], soft: 40,
-    paths: [[[0, 11.5], [3, 1.5], [6.5, 11.5], [10, 1.5], [13.5, 11.5], [17, 1.5], [18, 7]]] },
+    paths: [[[0, 11.5], [3, 1.5], [6.5, 11.5], [10, 1.5], [13.5, 11.5], [17, 1.5], [18, 7]]],
+    sights: [['porte', 1.5, 6.5, 1, 1.05, 1.279], ['porte', 15.3, 6.36, 1, 1.05, 1.233]] },
   { r: 'demons', name: 'Le fleuve de lave', text: 'Toute la chaleur du monde, et il n’en a jamais senti une goutte.', foes: ['ogre', 'diablotin', 'chamane', 'belier'],
-    paths: [[[0, 2], [18, 2], [18, 11], [3, 11]]], lakes: [[4.5, 6.5, 3, 1.5, 'lave'], [11.8, 6.5, 3.4, 1.7, 'lave']] },
+    paths: [[[0, 2], [18, 2], [18, 11], [3, 11]]], river: { w: 210, k: 'lave', pts: [[-12, 5.4], [-1, 6.4], [6, 6.7], [14, 6.5], [32, 6.5]] },
+    sights: [['pontnoir', 18, 6.5, 0, 1.12, 1.5708]] },
   { r: 'demons', name: 'La forge des armes', text: 'Le Sans-Tombe relève ceux qui tombent. Coupe-lui la route.', foes: ['orc', 'belier', 'gargouille', 'spectre'], boss: 'necromant',
-    paths: [[[0, 2], [17, 2], [17, 10], [4, 10], [4, 6], [10, 6]], [[20, 12], [1.5, 12], [1.5, 4], [13, 4], [13, 6], [10, 6]]] },
+    paths: [[[0, 2], [17, 2], [17, 10], [4, 10], [4, 6], [10, 6]], [[20, 12], [1.5, 12], [1.5, 4], [13, 4], [13, 6], [10, 6]]],
+    sights: [['grandeforge', 12.8, 8, 1.3, 1.15]] },
   { r: 'demons', name: 'L’escalier noir', text: 'Mille marches, et Mille-Gueules en haut. Un seul élan.', foes: ['troll', 'ogre', 'nuee', 'gargouille'], boss: 'hydre', soft: 30,
-    paths: [[[0, 12], [4, 12], [4, 9.5], [8, 9.5], [8, 7], [12, 7], [12, 4.5], [16, 4.5], [16, 1.5], [3, 1.5], [3, 5.5]]], lakes: [[14, 10, 2.8, 1.2, 'lave']] },
+    paths: [[[0, 12], [4, 12], [4, 9.5], [8, 9.5], [8, 7], [12, 7], [12, 4.5], [16, 4.5], [16, 1.5], [3, 1.5], [3, 5.5]]], lakes: [[14, 10, 2.8, 1.2, 'lave']],
+    sights: [['escalier', 7.3, 4.2, 1.3, 1.1]] },
   { r: 'demons', name: 'Le trône du Roi sans Feu', text: 'Il s’est levé. Il fait très froid, soudain.', foes: ['gargouille', 'belier', 'chamane', 'diablotin'], boss: 'orgueth',
-    paths: [[[0, 12], [18, 12], [18, 1.5], [2, 1.5], [2, 9.2], [15, 9.2], [15, 4.3], [5, 4.3], [5, 6.7], [10, 6.7]], [[10, 0], [10, 1.5], [2, 1.5], [2, 9.2], [15, 9.2], [15, 4.3], [5, 4.3], [5, 6.7], [10, 6.7]]], marks: [['trone', 10, -2.6, 1.3]],
+    paths: [[[0, 12], [18, 12], [18, 1.5], [2, 1.5], [2, 9.2], [15, 9.2], [15, 4.3], [5, 4.3], [5, 6.7], [10, 6.7]], [[10, 0], [10, 1.5], [2, 1.5], [2, 9.2], [15, 9.2], [15, 4.3], [5, 4.3], [5, 6.7], [10, 6.7]]], marks: [['trone', 10, -2.3, 1.15]],
     won: 'Il tombe à genoux. Tu ne souffles rien, tu n’éteins rien : tu poses la braise dans ses mains. Pour la première fois, Orgueth a chaud. Sur toutes les routes, les orcs rentrent chez eux.' },
 ];
 
@@ -1848,7 +1881,7 @@ const LANDS = {
     out: [['spike', 6, 0.9, 2], ['mort', 3, 34, 56], ['rocher3', 4, 22, 50]], small: [['rocher3', 4, 8, 13], ['mort', 2, 14, 19], ['os', 2, 10, 15]], sun: ['#ffb08a', 2], sky: ['#c89aa8', '#3a1c18', 1.5], air: ['ember', '#ff9a3c'], glow: '#ff7a2a' },
 };
 const landOf = () => LANDS[window.CMA.LEVELS[W.key - 1].r];
-const SEA = '#2f8a9f', WATER = { lave: ['#ffd25a', '#f0601c', '#ffb03a'], acide: ['#b9f56a', '#4fae3a', '#b9f56a'], glace: ['#ffffff', '#b5dcee', '#e2f4fb'] };
+const SEA = '#2f8a9f', WATER = { lave: ['#ffd25a', '#f0601c', '#ffb03a'], acide: ['#b9f56a', '#4fae3a', '#b9f56a'], glace: ['#ffffff', '#b5dcee', '#e2f4fb'], vide: ['#8fa3b6', '#33435a', '#4d617a'] };
 
 // ---------- the ground
 function trace(c, r) { c.beginPath(); c.moveTo(r.X[0], r.Y[0]); for (let i = 1; i < r.X.length; i++) c.lineTo(r.X[i], r.Y[i]); }
@@ -1859,6 +1892,7 @@ function paint(c, x0, y0, x1, y1) {
   // the field is a clearing with a soft, uneven edge
   c.fillStyle = A.land; c.fillRect(F.x - 40, F.y - 40, F.w + 80, F.h + 80);
   grid(95, 130, (x, y, i, j) => { const d = Math.max(F.x - x, x - F.x - F.w, F.y - y, y - F.y - F.h); if (d > -10 && d < 95) { c.beginPath(); c.arc(x, y, 100 + 34 * hsh(i, j, 3), 0, TAU); c.fill(); } });
+  for (const [X, Y, dx, dy, len] of [[F.x - 40, F.y - 40, 1, 0, F.w + 80], [F.x - 40, F.y + F.h + 40, 1, 0, F.w + 80], [F.x - 40, F.y - 40, 0, 1, F.h + 80], [F.x + F.w + 40, F.y - 40, 0, 1, F.h + 80]]) for (let k = 0; k <= len; k += 42) { c.beginPath(); c.arc(X + dx * k, Y + dy * k, 46 + 46 * hsh(k, X + Y, 2), 0, TAU); c.fill(); }      // no straight edge anywhere
   grid(120, 130, (x, y, i, j) => { const d = Math.max(F.x - x, x - F.x - F.w, F.y - y, y - F.y - F.h); if (d > 120) { c.globalAlpha = 0.35; c.fillStyle = A.land; c.beginPath(); c.ellipse(x, y, 40 + 50 * hsh(i, j, 4), 26 + 26 * hsh(i, j, 5), 0, 0, TAU); c.fill(); return; } c.globalAlpha = 0.55; c.fillStyle = A.spots[Math.floor(hsh(i, j, 6) * A.spots.length)]; c.beginPath(); c.ellipse(x, y, 42 + 62 * hsh(i, j, 7), 30 + 40 * hsh(i, j, 8), hsh(i, j, 9) * 3, 0, TAU); c.fill(); });
   c.globalAlpha = 1;
   // small marks that say what the ground is made of
@@ -1881,6 +1915,9 @@ function paint(c, x0, y0, x1, y1) {
   for (const l of W.LAKES) { const q = WATER[l.k] || A.water, blob = m => { c.beginPath(); for (let k = 0; k <= 48; k++) { const t = k / 48 * TAU, w = 1 + 0.045 * Math.sin(t * 3 + l.x) + 0.03 * Math.sin(t * 7 + l.y); const x = l.x + Math.cos(t) * (l.rx + m) * w, y = l.y + Math.sin(t) * (l.ry + m) * w; if (k) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); };
     blob(13); c.fillStyle = A.road[0]; c.fill(); blob(4); c.fillStyle = q[0]; c.fill(); blob(-5); c.fillStyle = q[1]; c.fill();
     c.strokeStyle = q[2]; c.lineWidth = l.k === 'glace' ? 2 : 4; for (let k = 0; k < 9; k++) { const t = hsh(k, n, 20) * TAU, m = 0.75 * Math.sqrt(hsh(k, n, 21)), x = l.x + Math.cos(t) * l.rx * m, y = l.y + Math.sin(t) * l.ry * m, s = 10 + 18 * hsh(k, n, 22); c.beginPath(); c.moveTo(x - s, y); if (l.k === 'glace') { c.lineTo(x, y + s * 0.5); c.lineTo(x + s, y - s * 0.3); } else c.quadraticCurveTo(x, y - 7, x + s, y); c.stroke(); } }
+  if (W.RIVER) { const r = W.RIVER, q = WATER[r.k] || A.water; for (const [w, col] of [[r.w + 34, A.road[0]], [r.w + 12, q[0]], [r.w, q[1]]]) { c.strokeStyle = col; c.lineWidth = w; trace(c, r); c.stroke(); } c.strokeStyle = q[2]; c.lineWidth = 3; for (let i = 2; i < r.X.length - 1; i++) { const a = Math.atan2(r.Y[i + 1] - r.Y[i], r.X[i + 1] - r.X[i]), s = (hsh(i, n, 40) - 0.5) * r.w * 0.66, x = r.X[i] - Math.sin(a) * s, y = r.Y[i] + Math.cos(a) * s, l = 9 + 12 * hsh(i, n, 41); c.beginPath(); c.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } }
+  // worn ground round what stands there
+  for (const s of W.SIGHTS) if (s.r && !W.inLake(s.x, s.y, 0)) { c.fillStyle = A.road[0]; c.globalAlpha = 0.28; for (const m of [1.12, 0.95]) { c.beginPath(); c.ellipse(s.x, s.y, s.r * m, s.r * m * 0.9, 0, 0, TAU); c.fill(); } c.globalAlpha = 1; }
   // the road
   for (const [w, k] of [[W.CHAN + 20, 0], [W.CHAN + 6, 1], [W.CHAN - 12, 2]]) { c.strokeStyle = A.road[k]; c.lineWidth = w; if (!k) c.globalAlpha = 0.6; for (const r of W.ROADS) { trace(c, r); c.stroke(); } c.globalAlpha = 1; }
   if (A.glow) { c.strokeStyle = A.glow; c.globalAlpha = 0.7; c.lineWidth = 2.4; const q = [0, 0, 0]; W.ROADS.forEach((r, i) => { for (const s of [-1, 1]) { c.beginPath(); let on = false; for (let d = r.off; d < W.PATH_L; d += 12) { W.posAt(d, q, 4 * i); const x = q[0] - Math.sin(q[2]) * s * (W.CHAN / 2 + 4), y = q[1] + Math.cos(q[2]) * s * (W.CHAN / 2 + 4); if (W.pathDist(x, y) < W.CHAN / 2) { on = false; continue; } if (on) c.lineTo(x, y); else c.moveTo(x, y); on = true; } c.stroke(); } }); c.globalAlpha = 1; }
@@ -1889,18 +1926,18 @@ function paint(c, x0, y0, x1, y1) {
 
 // ---------- what stands on it: [x, y, size, model, turn]. wild: out of reach, small: on the squares one can build on
 function props() {
-  const A = landOf(), F = W.FIELD, n = W.key, wild = [], small = [];
+  const A = landOf(), F = W.FIELD, n = W.key, wild = [], small = [], marks = (window.CMA.LEVELS[n - 1].marks || []).map(m => [F.x + m[1] * F.step, F.y + m[2] * F.step, m[3], m[0], 0]);
   const choose = (list, u) => { let sum = 0; for (const q of list) sum += q[1]; u *= sum; for (const q of list) if ((u -= q[1]) <= 0) return q; return list[0]; };
   const size = (q, u) => q[2] + (q[3] - q[2]) * u;
   for (let j = -9; j < 27; j++) for (let i = -9; i < 33; i++) {
     const x = F.x + (i + 0.15 + 0.7 * hsh(i, j, n + 60)) * 88, y = F.y + (j + 0.15 + 0.7 * hsh(i, j, n + 61)) * 88, d = Math.max(F.x - x, x - F.x - F.w, F.y - y, y - F.y - F.h);
-    if (d < 46 || W.wet(x, y, 20) || W.pathDist(x, y) < 110 || W.GATES.some(g => Math.hypot(g[0] - x, g[1] - y) < 170)) continue;
+    if (d < 46 || W.wet(x, y, 20) || W.pathDist(x, y) < 110 || W.inRiver(x, y, 50) || marks.some(m => Math.hypot(m[0] - x, (m[1] - y) * 0.8) < 270 * m[2]) || W.GATES.some(g => Math.hypot(g[0] - x, g[1] - y) < 170)) continue;
     if (W.SEA === 'all' || (d > 260 && hsh(i, j, 62) < 0.25)) continue;
     let q = choose(A.out, hsh(i, j, 63)); let s = size(q, hsh(i, j, 64)); if (y > F.y + F.h && s > 8) s *= 0.72; if (d < 110 && (q[0] === 'pic' || q[0] === 'mesa')) s *= 0.55;      // nothing tall between the eye and the field
     wild.push([x, y, s, q[0], hsh(i, j, 65) * TAU]);
   }
+  for (const s of W.SIGHTS) marks.push([s.x, s.y, s.s, s.k, s.a]);
   W.PLOTS.forEach((p, i) => { if (hsh(i, n, 70) > 0.17 || Math.hypot(p.x - W.CX, p.y - W.CY) < 150) return; const q = choose(A.small, hsh(i, n, 71)); small.push([p.x + 22 * (hsh(i, n, 72) - 0.5), p.y + 22 * (hsh(i, n, 73) - 0.5), size(q, hsh(i, n, 74)), q[0], hsh(i, n, 75) * TAU]); });
-  const marks = (window.CMA.LEVELS[n - 1].marks || []).map(m => [F.x + m[1] * F.step, F.y + m[2] * F.step, m[3], m[0], 0]);
   return { wild, small, marks };
 }
 
@@ -2038,7 +2075,7 @@ const NOSEAT = { m: mods(NODES.map(() => 0), 0) };
 // ---------- state
 // the squares that touch the citadel: it stands on them, nobody builds there. They keep their numbers, so a run saved before this still opens, with whatever stood there
 const kept = p => Math.max(Math.abs(PLOTS[p].x - W.CX), Math.abs(PLOTS[p].y - W.CY)) < 80;
-const MAP = 6;                                // changes with the map: towers of an older map would land anywhere
+const MAP = 6, MAPC = 7;                                // changes with the map: towers of an older map would land anywhere
 // a plain game ends with a victory once this wave, the last new boss, is beaten; an endless one never does
 const LAST = 60, lastOf = S => S.camp ? CMA.LEVELS[S.camp - 1].waves : LAST, won = S => !S.endless && S.cleared >= lastOf(S) && S.lives > 0;
 // puts a map of the campaign in play (1 to 30), or the spiral (0)
@@ -2411,13 +2448,13 @@ function encode(S, whole) {
     if (i + room >= all.length) S._cur = 0; else { eb = list[list.length - 1].id; S._cur = eb; }
   } else S._cur = 0;
   for (const e of list) E += b36(e.id, 3) + b36(e.t, 1) + b36(e.o, 1) + b36(e.d, 3) + b36(Math.max(1, e.hp / e.mh * 1295), 2) + b36(Math.ceil(e.sl / 2), 1) + b36(e.sf * 35, 1) + b36(S.wave - e.w, 1);
-  return { m: MAP, r: S.run, ph: PH.indexOf(S.phase), k: S.tick, w: S.wave, c: S.cleared, tm: S.timer, si: S.si, st: Math.ceil(S.st), L: S.lives, LM: S.livesMax,
+  return { m: S.camp ? MAPC : MAP, r: S.run, ph: PH.indexOf(S.phase), k: S.tick, w: S.wave, c: S.cleared, tm: S.timer, si: S.si, st: Math.ceil(S.st), L: S.lives, LM: S.livesMax,
     sp: S.speed, pz: S.paused ? 1 : 0, au: S.auto ? 1 : 0, en: S.endless ? 1 : 0, cl: S.camp, ch: S.hard ? 1 : 0, n: S.nid, g: S.rng, z: S.za.join(''), hd: S.hold ? 1 : 0, ea, eb,
     S: S.seats.map(s => s ? [s.pid, s.name, Math.round(s.gold * 10) / 10, packLv(s.lv), s.stars, s.ack, s.on ? 1 : 0, s.k, s.sv, Math.round(s.wx), Math.round(s.wy), s.mx, s.my] : 0), T, E };
 }
 function decode(o, prev) { const was = W.key, S = read(o, prev); if (!S) useLevel(was); return S; }      // a picture that makes no sense leaves the map as it was
 function read(o, prev) {
-  if (!o || typeof o !== 'object' || o.m !== MAP || typeof o.T !== 'string' || typeof o.E !== 'string' || o.T.length % 6 || o.E.length % 13 || o.T.length > 6 * TOWERS_MAX || o.E.length > 52000) return null;
+  if (!o || typeof o !== 'object' || o.m !== (o.cl ? MAPC : MAP) || typeof o.T !== 'string' || typeof o.E !== 'string' || o.T.length % 6 || o.E.length % 13 || o.T.length > 6 * TOWERS_MAX || o.E.length > 52000) return null;
   if (!Array.isArray(o.S) || o.S.length !== MAXP || typeof o.z !== 'string' || !/^[01]+$/.test(o.z) || o.z.length !== MAXP) return null;
   if (!int(o.ph, 0, 3) || !num(o.k, 0, 1e12) || !int(o.w, 0, 1e6) || !int(o.c, 0, 1e6) || !num(o.tm, -1, 1e6) || !int(o.si, 0, 1e4) || !num(o.st, -5, 1e5)
     || !num(o.L, 0, 1e4) || !int(o.LM, 1, 1e4) || !int(o.sp, 1, 3) || !int(o.n, 1, 46001) || !num(o.g, 0, 4294967296) || !num(o.r, 0, 2147483647) || !int(o.ea, 0, 46001) || !int(o.eb, 0, 46001)) return null;
@@ -6987,6 +7024,8 @@ const FOE = {
 const LOST = k => k.ball('#c84a3a', 0, 6, 0, 12);
 
 // ---------- people and things on the ground
+// a small house, its door towards +z; dead: nobody home, and no light
+const house = (k, x, z, s, wall, roof, dead) => { k.box(wall, x, 20 * s, z, 58 * s, 40 * s, 46 * s); for (const e of [-1, 1]) k.box(roof, x, 51 * s, z + e * 14 * s, 68 * s, 5 * s, 40 * s, e * 0.72); k.box(wall, x, 44 * s, z, 57 * s, 12 * s, 24 * s); k.box(wall, x, 52 * s, z, 57 * s, 12 * s, 9 * s); k.box('#5a4632', x - 12 * s, 14 * s, z + 23.4 * s, 13 * s, 28 * s, 2); k.box(dead ? '#14181a' : '#ffd95e', x + 13 * s, 24 * s, z + 23.4 * s, 12 * s, 12 * s, 2); k.box('#7d7a70', x + 18 * s, 62 * s, z - 8 * s, 9 * s, 28 * s, 9 * s); };
 const SNOW = '#f3f8fc', BARK = '#6a513a';
 const OTHER = {
   // ---------- what grows or lies about in the lands of the campaign; about one unit wide, like the trees below
@@ -7010,9 +7049,41 @@ const OTHER = {
   rocher2: k => { k.put(new THREE.DodecahedronGeometry(1, 0), '#7a6aa8', 0, 0.3, 0, 0.4, 0.7, 0.2, 1, 0.75, 0.88); k.put(new THREE.DodecahedronGeometry(1, 0), '#5d4f88', -0.5, 0.18, 0.55, 1, 0.2, 0.5, 0.5, 0.4, 0.5); },
   rocher3: k => { k.put(new THREE.DodecahedronGeometry(1, 0), '#4a3f46', 0, 0.3, 0, 0.4, 0.7, 0.2, 1, 0.8, 0.88); k.put(new THREE.DodecahedronGeometry(1, 0), '#2f282d', -0.5, 0.2, 0.55, 1, 0.2, 0.5, 0.5, 0.5, 0.5); k.part('glow').box('#ff7a2a', 0.5, 0.24, 0.62, 0.5, 0.06, 0.08, 0, -0.6, 0.3); },
   pic: k => { k.cone('#8496a8', 0, 0.8, 0, 1.1, 1.7, 6); k.cone(SNOW, 0, 1.32, 0, 0.52, 0.86, 6); k.cone('#74869a', 0.75, 0.45, 0.35, 0.7, 1, 5, 0, 0.5); k.cone(SNOW, 0.75, 0.78, 0.35, 0.3, 0.46, 5, 0, 0.5); },
-  // landmarks, full size
+  // ---------- the one thing that makes each map of the campaign: full size, its front towards +z, where the eye is
+  ferme: k => { house(k, -34, -14, 1.25, '#e7d6b0', '#a8442c'); k.box('#a5502f', 52, 30, -22, 62, 60, 56); k.cone('#6b3a26', 52, 78, -22, 52, 38, 4, 0, PI / 4); k.box('#f3e6c8', 52, 22, 7, 26, 40, 2); for (const [x, z] of [[18, 46], [44, 58], [-8, 66]]) { k.cyl('#e0b64c', x, 11, z, 12, 12, 20, 9, 0, 0.4, PI / 2); } for (let i = -4; i <= 4; i++) k.box(C.pale, i * 24, 9, 92, 4, 18, 4); k.box(C.pale, 0, 13, 92, 196, 3, 3); },
+  moulin: k => { k.cyl('#efe3c6', 0, 54, 0, 40, 27, 108, 9); k.cyl(C.stone, 0, 8, 0, 46, 42, 16, 9); k.cone('#9a3b2a', 0, 128, 0, 35, 44, 9); k.box(C.wood2, 0, 20, 41, 18, 34, 6); for (const y of [56, 84]) k.box('#33404e', 0, y, 36 - y * 0.06, 10, 12, 6); k.cyl(C.wood2, 0, 106, 34, 5, 5, 26, 7, PI / 2); for (let i = 0; i < 4; i++) { const a = 0.45 + i * PI / 2, c = Math.cos(a), s = Math.sin(a); k.box(C.wood2, 42 * c, 106 + 42 * s, 48, 84, 4, 3, 0, 0, a); k.box(C.sail, 48 * c - 9 * s, 106 + 48 * s + 9 * c, 48, 62, 17, 1.4, 0, 0, a); } for (const [x, z] of [[52, 34], [64, 22], [56, 50]]) k.ball('#d9c08a', x, 9, z, 10, 11, 9); },
+  batisseur: k => { const s = '#b9b6aa', d = '#9a978b'; k.cyl(d, 0, 9, 0, 66, 60, 18, 10); k.cyl(s, 0, 30, 0, 40, 36, 26, 8); biped(k, { s: 3.1, y: 42, skin: s, cloth: s, metal: d, eye: d, boot: d, beard: d }); k.cyl(d, 28, 96, 27, 4, 4, 92, 6); k.box(s, 28, 138, 27, 40, 20, 20); k.part('glow').cone(C.fire, 42, 26, -44, 6, 20, 6); k.cone(C.fire, 42, 26, 44, 6, 20, 6); },
+  // a bridge: what the road needs to cross a river. Along x; the road itself is the deck
+  pont: k => { for (const s of [-1, 1]) { k.box(C.stone, 0, 9, s * 33, 150, 18, 9); for (let i = -3; i <= 3; i++) k.box(C.stone2, i * 23, 21, s * 33, 11, 8, 10); for (const e of [-1, 1]) { k.box(C.stone, e * 80, 22, s * 35, 20, 46, 20); k.cyl(C.gold, e * 80, 48, s * 35, 7, 11, 8, 8); } } k.part('glow'); for (const s of [-1, 1]) for (const e of [-1, 1]) { k.cone(C.fire, e * 80, 62, s * 35, 7, 24, 7); k.cone(C.fire2, e * 80, 58, s * 35, 4, 13, 6); } },
+  pontbois: k => { for (const s of [-1, 1]) { k.box('#8a6a48', 0, 20, s * 31, 160, 3, 3); k.box('#8a6a48', 0, 10, s * 31, 160, 3, 3); for (let i = -2; i <= 2; i++) k.cyl('#5d4632', i * 38, 15, s * 31, 3.4, 3, 30, 5); for (const e of [-1, 1]) { k.cyl('#5d4632', e * 84, 42, s * 34, 5, 4, 84, 6); for (let i = 0; i < 3; i++) k.box(['#3f6fb5', '#c8382a', '#e9ae2c'][i], e * 84 + 15 - i, 76 - i * 15, s * 34, 27 - i * 5, 11, 1.2, 0, 0.35); } } for (let i = -6; i <= 6; i++) k.box(i % 2 ? '#9a7850' : '#86663f', i * 12, 1.2, 0, 10, 2, 58); },
+  pontnoir: k => { for (const s of [-1, 1]) { k.box('#3a3038', 0, 8, s * 34, 250, 16, 11); for (const e of [-1, 0, 1]) { k.box('#2b232a', e * 122, 26, s * 37, 24, 52, 22); k.cone('#1d171d', e * 122, 78, s * 37, 15, 56, 4, 0, PI / 4); } } k.part('glow'); for (const s of [-1, 1]) for (const e of [-1, 0, 1]) k.box('#ff8a2a', e * 122, 34, s * 37 + 11.4, 7, 18, 1); },
+  conque: k => { const a = '#f3d3bd', b = '#e39a7e'; for (let i = 0; i < 7; i++) { const r = 36 - i * 4.8; k.ball(i % 2 ? b : a, 34 - i * 14.5, r * 0.82 + 2, -i * 3, r * 0.62, r, r); } k.cone(a, -66, 12, -20, 8, 30, 6, 0, 0.2, PI / 2); k.cyl('#c95f52', 52, 24, 14, 24, 8, 26, 9, PI / 2 + 0.3, 0, 0.5); for (let i = 0; i < 5; i++) k.cone(a, 32 - i * 14, 64 - i * 9, -i * 3, 5, 17, 5); for (const [x, z, s] of [[62, 54, 9], [-36, 46, 8], [10, 62, 7]]) { k.ball('#f6e6d6', x, 3, z, s, s * 0.5, s * 0.8); } },
+  crabe: k => { const a = '#e0552f', b = '#b93c20'; k.ball(a, 0, 30, 0, 44, 21, 32); k.ball('#f0a070', 0, 22, 5, 38, 14, 29); for (const s of [-1, 1]) { k.cyl(b, s * 13, 54, 20, 2.4, 2.4, 18, 5); k.ball('#1c2327', s * 13, 65, 20, 5, 6, 5, 0); for (let i = 0; i < 3; i++) { k.box(b, s * 52, 27, -18 + i * 15, 32, 6, 6, 0, 0, s * 0.35); k.box(b, s * 71, 15, -18 + i * 15, 6, 33, 6, 0, 0, s * 0.25); } k.box(b, s * 42, 30, 33, 28, 8, 9, 0, -s * 0.8); k.ball(a, s * 52, 36, 54, 15, 14, 18); k.cone(a, s * 46, 42, 76, 7, 30, 5, PI / 2, 0, s * 0.1); k.cone(a, s * 58, 34, 74, 6, 26, 5, PI / 2, 0, -s * 0.2); } },
+  grotte: k => { const a = '#8f8a78', b = '#79745f'; for (const [x, y, z, r, h] of [[-74, 34, -8, 50, 54], [74, 30, -8, 48, 50], [-44, 68, -26, 46, 42], [44, 70, -26, 48, 44], [0, 88, -30, 52, 36], [0, 44, -62, 90, 62]]) k.put(new THREE.DodecahedronGeometry(1, 0), x > 0 ? a : b, x, y, z, 0.3, x * 0.05, 0.2, r, h, r * 0.85); k.ball('#141a20', 0, 30, 0, 44, 46, 34); k.cyl('#3fa3b4', 0, 2, 34, 50, 50, 3, 12); k.cyl('#7fd0d2', 6, 3.4, 40, 30, 30, 2, 12); for (const x of [-26, -8, 12, 28]) k.cone(b, x, 62, 30, 6, 24, 5, PI); k.part('glow'); for (const [x, y] of [[-15, 32], [-5, 32], [13, 20], [21, 20]]) k.ball('#ffe28a', x, y, 32, 2.6, 0, 0, 0); },
+  geant: k => { k.cyl('#6b4f35', 0, 70, 0, 42, 24, 142, 9); for (let i = 0; i < 7; i++) { const a = i * 0.9; k.put(new THREE.ConeGeometry(17, 66, 5), '#5c4229', 44 * Math.cos(a), 12, 44 * Math.sin(a), 0, -a, -PI / 2 - 0.3 + PI, 1, 1, 0.7); } for (const [x, y, z, r, c] of [[0, 168, 0, 62, '#2f7a38'], [-56, 146, 12, 42, '#3f8f42'], [54, 150, 8, 44, '#37863c'], [6, 150, 42, 40, '#4a9a48'], [0, 202, -6, 40, '#4fa04c']]) k.ball(c, x, y, z, r, r * 0.72, r); k.ball('#1d1712', 0, 44, 33, 13, 20, 9); for (const s of [-1, 1]) { k.cyl('#7a5a3a', s * 30, 102, 24, 1, 1, 46, 4); k.ball('#d8a04a', s * 30, 76, 24, 9, 11, 9); } for (const [x, y, z, c] of [[-22, 199, 34, '#e2523c'], [30, 190, 36, '#3f8fd0'], [62, 184, 20, '#e9ae2c']]) { k.ball(c, x, y, z, 6, 5, 5, 0); k.cone('#f0c56a', x, y, z + 8, 2, 7, 4, PI / 2); } },
+  temple: k => { const a = '#a9a17f', b = '#8b8464', g = '#5f9443'; for (let i = 0; i < 5; i++) { const w = 220 - i * 38; k.box(i % 2 ? b : a, 0, 11 + i * 22, 0, w, 22, w); k.box(g, (i % 2 ? 1 : -1) * w * 0.3, 22.6 + i * 22, w * 0.44, w * 0.26, 2, 16); } for (let i = 0; i < 10; i++) k.box('#c2ba97', 0, 5.5 + i * 11, 132 - i * 9.5, 42, 11, 24); k.box(a, 0, 128, 0, 56, 36, 50); k.box('#1a1f1a', 0, 126, 25.4, 20, 30, 2); k.box(b, 0, 150, 0, 70, 9, 64); for (const s of [-1, 1]) { k.cyl(b, s * 92, 34, 124, 11, 10, 68 - s * 16, 7); k.ball('#4a8a3c', s * 96, 6, 96, 18, 9, 14); k.put(new THREE.CylinderGeometry(2, 3, 70, 4), g, s * 60, 62, 78, 0.5, 0, s * 0.3); } k.part('glow').box('#ffd95e', 0, 130, 26.8, 7, 9, 1); },
+  coeur: k => { const g = '#3c8a3a'; for (let i = 0; i < 9; i++) { const a = i * 0.698; k.put(new THREE.ConeGeometry(15, 92, 5), i % 2 ? '#3f6b33' : '#4f7f3a', 62 * Math.cos(a), 9, 62 * Math.sin(a), 0, -a, -PI / 2, 1, 1, 0.7); } k.cyl('#4a6b34', 0, 30, 0, 32, 20, 60, 9); for (let i = 0; i < 8; i++) { const a = i * PI / 4; k.put(new THREE.ConeGeometry(25, 88, 4), i % 2 ? g : '#56a548', 34 * Math.cos(a), 92, 34 * Math.sin(a), 0, -a, -0.42, 1, 1, 0.35); } for (const s of [-1, 1]) k.put(new THREE.CylinderGeometry(3, 5, 100, 5), '#3f6b33', s * 66, 44, 30, 0.3, 0, s * 0.5); k.part('glow').ball('#c9ff7a', 0, 104, 0, 27, 32, 27); k.ball('#f4ffc9', 0, 110, 10, 15, 18, 15); for (let i = 0; i < 6; i++) k.ball('#d8ff8a', 74 * Math.cos(i * 1.05 + 0.3), 26 + (i % 3) * 12, 74 * Math.sin(i * 1.05 + 0.3), 4, 0, 0, 0); },
+  longcou: k => { const a = '#6f9db0', b = '#4f7a8e'; k.ball(a, -8, 66, 0, 62, 36, 34); k.cone(a, -98, 62, 0, 20, 104, 7, 0, 0, PI / 2 + 0.25); k.put(new THREE.CylinderGeometry(12, 23, 112, 8), a, 62, 116, 0, 0, 0, -0.42); k.ball(a, 92, 172, 0, 21, 13, 13); k.box(b, 109, 167, 0, 18, 9, 16); for (const s of [-1, 1]) { k.ball('#1c2327', 99, 178, s * 11, 3, 3, 2, 0); for (const x of [-42, 28]) k.cyl(b, x, 26, s * 20, 13, 14, 54, 8); } for (let i = 0; i < 9; i++) k.ball('#b0a24a', -44 + i * 10, 99 - Math.abs(i - 4) * 2.4, (i % 3 - 1) * 9, 6, 3, 6, 0); k.cyl('#86633c', 122, 62, -22, 7, 5, 124, 6); for (let i = 0; i < 7; i++) { const t = i * 0.9; k.put(new THREE.ConeGeometry(11, 52, 3), i % 2 ? '#3f8a3f' : '#54a04a', 122 + 24 * Math.cos(t), 122, -22 + 24 * Math.sin(t), 0, -t, -PI / 2 - 0.35, 1, 1, 0.35); } },
+  navire: k => { const w = '#8a5f3a', d = '#6b4629'; k.ball('#efd093', 0, -6, 10, 118, 24, 62); k.put(new THREE.CylinderGeometry(34, 20, 150, 7, 1, false), w, 0, 26, 0, 0, 0, PI / 2 + 0.16, 1, 1, 0.9); k.cone(w, 92, 42, 0, 31, 56, 7, 0, 0, -PI / 2 + 0.3); k.box(d, -62, 46, 0, 40, 34, 52, 0, 0, 0.16); k.box('#c99a5e', 0, 52, 0, 108, 4, 46, 0, 0, 0.16); k.cyl(d, 8, 96, 0, 5, 4, 100, 6, 0, 0, -0.2); k.box(d, 16, 122, 0, 4, 4, 82, 0, 0, -0.2); k.put(new THREE.BoxGeometry(2, 46, 68), '#e8d9b4', 12, 98, 3, 0.1, 0, -0.2); k.box('#1c1712', 30, 24, 29, 24, 18, 6); for (const [x, z] of [[-80, 52], [60, 56], [104, 32]]) k.ball('#f3dca6', x, 2, z, 30, 13, 20); },
+  caravane: k => { k.cone('#c8503a', -30, 26, -12, 40, 52, 6); k.cone('#f3e6c8', -30, 45, -12, 15, 20, 6); k.box('#2b1a12', -30, 13, 23, 15, 26, 5); for (const [x, z, s] of [[42, -22, 1], [66, 8, 0.8], [8, -48, 1.1]]) { k.cyl('#86633c', x, 34 * s, z, 5, 4, 70 * s, 6); for (let i = 0; i < 7; i++) { const t = i * 0.9; k.put(new THREE.ConeGeometry(9 * s, 42 * s, 3), i % 2 ? '#3f8a3f' : '#54a04a', x + 19 * s * Math.cos(t), 69 * s, z + 19 * s * Math.sin(t), 0, -t, -PI / 2 - 0.35, 1, 1, 0.35); } } const f = '#c99a5e'; k.ball(f, 30, 24, 42, 17, 10, 9); k.ball(f, 24, 35, 42, 6, 8, 6); k.ball(f, 38, 35, 42, 6, 8, 6); k.rod(f, 42, 27, 42, 4, 22, 6, 3, 0.9); k.ball(f, 59, 46, 42, 7, 4.5, 4); for (const s of [-1, 1]) for (const x of [19, 41]) k.cyl('#a87d46', x, 9, 42 + s * 5, 2.4, 2.4, 18, 5); k.box('#3f6fb5', 31, 33, 42, 10, 3, 20); },
+  cite: k => { const a = '#d8b878', b = '#b89354', c = '#3d8f9a'; k.ball('#efd093', 0, -8, 20, 112, 22, 66); k.cyl(a, -44, 24, -18, 36, 36, 50, 10); k.ball(c, -44, 50, -18, 35, 30, 35); k.cone('#e9ae2c', -44, 88, -18, 4, 20, 5); k.cyl(a, 34, 54, -34, 17, 14, 112, 8, 0.06, 0, -0.12); k.cyl(b, 40, 106, -37, 20, 20, 9, 8, 0.06, 0, -0.12); k.cone(c, 43, 126, -38, 17, 32, 8, 0.06, 0, -0.12); k.box(a, 66, 22, 14, 52, 50, 36, 0, 0.3, 0.12); k.box('#4a3620', 68, 20, 33, 15, 26, 3, 0, 0.3, 0.12); for (let i = 0; i < 4; i++) k.cyl(b, -24 + i * 24, 16 - i * 3, 42, 6, 5.4, 44 - i * 9, 7, 0, 0, i * 0.12 - 0.1); k.rod(b, -84, 7, 46, 6, 40, 7); for (const [x, z] of [[-62, 40], [20, 66], [88, 46]]) k.ball('#f3dca6', x, 1, z, 28, 11, 18); },
+  cratere: k => { for (let i = 0; i < 15; i++) { const t = i * 2 * PI / 15; k.put(new THREE.DodecahedronGeometry(1, 0), i % 2 ? '#7a6aa8' : '#64568f', 92 * Math.cos(t), 9, 80 * Math.sin(t), t, t * 2, 0, 23, 15 + (i % 3) * 6, 21); } k.cyl('#2b2148', 0, 1.5, 0, 82, 82, 3, 18); k.put(new THREE.DodecahedronGeometry(1, 0), '#4a3f6c', 0, 28, 0, 0.5, 0.3, 0.2, 42, 40, 40); k.part('glow'); k.cyl('#3fae86', 0, 3.4, 0, 62, 62, 1.4, 16); for (const [x, y, z, h, rx, rz] of [[-22, 58, 6, 46, 0.1, 0.4], [6, 70, 2, 58, 0, -0.05], [28, 56, 8, 42, 0.1, -0.5], [0, 38, 38, 34, 0.9, 0]]) k.cone('#8df7d0', x, y, z, 10, h, 5, rx, 0, rz); },
+  station: k => { const a = '#aab3c0', b = '#5f6a80', d = '#3f485c'; k.cyl(d, 0, 6, 0, 88, 82, 12, 12); k.cyl(a, -28, 26, 14, 42, 40, 30, 12); k.ball('#9fc4d8', -28, 41, 14, 39, 27, 39); k.cyl(b, 46, 40, -18, 12, 8, 70, 8); k.cyl(a, 46, 88, -12, 10, 46, 20, 14, 1.0, 0, 0); k.cyl(d, 46, 94, 0, 2, 2, 42, 5, 1.0, 0, 0); k.box(b, 42, 20, 38, 34, 22, 26); k.box(d, -28, 22, 54, 20, 24, 6); k.cyl(d, -62, 60, -36, 2, 1.4, 110, 5, 0, 0, 0.3); k.cyl(a, 4, 22, 2, 8, 8, 70, 8, 0, 0, PI / 2); k.part('glow'); k.ball('#ff5a6e', -79, 113, -36, 5, 0, 0, 0); k.box('#7ef0c4', 42, 22, 51.6, 22, 8, 1); k.ball('#7ef0c4', 46, 108, 22, 6, 0, 0, 0); for (let i = 0; i < 5; i++) k.box('#ffd95e', -56 + i * 14, 28, 55 - Math.abs(i - 2) * 5, 6, 7, 2); },
+  refuge: k => { k.box('#7d8b99', 0, 6, 0, 130, 12, 100); k.box('#8a6a48', 0, 34, 0, 92, 46, 66); for (let i = 0; i < 4; i++) k.box('#6b5038', 0, 18 + i * 11, 33.6, 93, 2.4, 1.4); for (const s of [-1, 1]) { k.box('#5d4632', 0, 70, s * 21, 110, 6, 58, s * 0.72); k.box(SNOW, 0, 75.5, s * 22, 112, 8, 58, s * 0.72); } k.box('#7c838c', 30, 88, -14, 16, 40, 16); k.box(SNOW, 30, 110, -14, 20, 6, 20); k.box('#3a2414', -20, 27, 34, 18, 30, 3); for (const [x, z, h] of [[-78, 20, 70], [80, -26, 84]]) { k.cone('#2f5a52', x, h * 0.45, z, 24, h * 0.9, 7); k.cone(SNOW, x, h * 0.66, z, 17, h * 0.66, 7); } k.ball(SNOW, 46, 9, 46, 26, 10, 16); k.part('glow').box('#ffc24a', 20, 36, 34, 16, 15, 2); k.ball('#ffb03a', -36, 42, 38, 4, 0, 0, 0); },
+  drakkar: k => { const w = '#7d5735', d = '#5b3e26'; k.put(new THREE.CylinderGeometry(30, 15, 170, 7), w, 0, 20, 0, 0, 0, PI / 2 + 0.1, 1, 1, 0.9); k.cone(w, 104, 36, 0, 26, 44, 7, 0, 0, -PI / 2 + 0.5); k.cone(w, -100, 20, 0, 25, 40, 7, 0, 0, PI / 2 - 0.3); k.put(new THREE.CylinderGeometry(5, 9, 66, 6), d, 126, 78, 0, 0, 0, -0.3); k.ball(d, 140, 110, 0, 17, 10, 9); k.cone(d, 158, 107, 0, 7, 22, 5, 0, 0, -PI / 2); for (const s of [-1, 1]) { k.cone('#f3ead2', 131, 124, s * 7, 3, 16, 5, 0, 0, 0.5); for (let i = 0; i < 6; i++) k.cyl(i % 2 ? '#c8382a' : '#e9ae2c', -62 + i * 24, 34 + i * 2.4, s * 29, 11, 11, 4, 9, PI / 2); } k.cyl(d, -4, 88, 0, 5, 4, 122, 6, 0, 0, 0.1); k.box('#b9c8d2', -10, 104, 0, 3, 58, 88, 0, 0, 0.1); for (let i = 0; i < 4; i++) k.box('#c8382a', -12, 104, -33 + i * 22, 4, 57, 9, 0, 0, 0.1); k.box(SNOW, 0, 46, 0, 120, 5, 42, 0, 0, 0.1); for (let i = 0; i < 9; i++) { const t = i * 0.7; k.cone(i % 2 ? '#9fd0e6' : '#e2f4fb', 104 * Math.cos(t), 10, 52 * Math.sin(t), 15, 32, 5, 0, 0, Math.cos(t) * -0.5); } },
+  huttes: k => { const h = (x, z, s) => { k.cyl('#7a5c40', x, 16 * s, z, 30 * s, 28 * s, 32 * s, 8); k.cone('#8a7458', x, 50 * s, z, 40 * s, 46 * s, 8); k.cone(SNOW, x, 60 * s, z, 28 * s, 34 * s, 8); k.box('#1c1510', x, 13 * s, z + 28 * s, 15 * s, 26 * s, 5); for (const e of [-1, 1]) k.cone(BONE, x + e * 10 * s, 34 * s, z + 33 * s, 3 * s, 20 * s, 5, 0, 0, -e * 0.6); }; h(-44, -18, 1.1); h(46, -24, 0.95); h(2, -64, 0.8); for (let i = 0; i < 8; i++) k.ball('#6d7780', 18 * Math.cos(i * PI / 4), 3, 40 + 15 * Math.sin(i * PI / 4), 6, 5, 6, 0); for (const s of [-1, 1]) k.cyl('#3a2c22', 0, 7, 40, 3, 3, 24, 5, 0, s * 0.8, PI / 2); k.cyl('#5b3a22', 84, 44, 30, 4, 3, 88, 6); k.ball(BONE, 84, 92, 30, 9, 8, 9); k.box('#8f2a1c', 84, 68, 33, 30, 32, 2); },
+  tours: k => { const t = (x, z, w, h, c, r) => { k.box(c, x, h / 2, z, w, h, w, 0, 0, r || 0); for (let j = 0; j < Math.floor(h / 24); j++) for (let i = -1; i < 2; i++) k.box('#2b3238', x + i * w * 0.28 - (r || 0) * (20 + j * 24 - h / 2), 18 + j * 24, z + w / 2, w * 0.16, 12, 2, 0, 0, r || 0); }; t(-46, -22, 52, 150, '#7f8a94'); t(20, -40, 46, 196, '#6a747d', 0.05); t(58, 14, 44, 104, '#8b959d'); k.box('#5a636b', -4, 20, 44, 46, 40, 34, 0.1, 0.5, 0.25); k.box('#8f5a3a', -66, 9, 50, 34, 18, 26, 0, 0.4, 0.1); for (const [x, y, z] of [[-46, 168, -22], [58, 120, 14]]) k.cyl('#454c53', x, y, z, 2, 1, 40, 4); k.part('glow'); for (const [x, y, z] of [[-60, 66, 5], [-31, 114, 5], [46, 66, 37], [70, 42, 37], [14, 90, -16]]) k.box('#ffb03a', x, y, z, 8, 11, 2); k.ball('#ff5a3c', -46, 190, -22, 4, 0, 0, 0); k.ball('#ff5a3c', 58, 142, 14, 4, 0, 0, 0); },
+  usine: k => { const a = '#7f888f', b = '#5a636b'; k.box(a, 0, 34, 0, 210, 68, 120); for (let i = 0; i < 4; i++) k.put(new THREE.CylinderGeometry(30, 30, 118, 3), b, -78 + i * 52, 78, 0, PI / 2, 0, 0, 1, 1, 1); for (const [x, h] of [[-84, 190], [-46, 160], [84, 176]]) { k.cyl('#8f5a3a', x, h / 2, -78, 17, 13, h, 9); k.cyl('#454c53', x, h, -78, 15, 15, 9, 9); } k.box('#2b3238', -40, 26, 61, 50, 52, 3); k.box(b, 78, 14, 78, 92, 10, 22); for (const x of [48, 78, 108]) k.box('#8d979e', x, 27, 78, 15, 18, 13); k.cyl('#454c53', 40, 42, 62, 17, 17, 8, 10, PI / 2); k.cyl(a, 40, 42, 66, 8, 8, 6, 8, PI / 2); k.part('glow'); for (let i = 0; i < 3; i++) k.box('#ffb03a', 2 + i * 30, 58, 60.6, 18, 9, 1.4); k.box('#ff6a2a', -40, 18, 62.4, 40, 34, 1); for (const x of [-84, -46, 84]) k.cyl('#ff8a3a', x, x === 84 ? 181 : x === -84 ? 195 : 165, -78, 10, 10, 3, 9); },
+  maisons: k => { house(k, -50, -14, 1.05, '#8d8676', '#4a4438', 1); house(k, 42, -32, 1.2, '#7f7a6c', '#3f3a32', 1); house(k, 58, 48, 0.8, '#8d8676', '#4a4438', 1); k.cyl('#7c827c', -4, 9, 48, 17, 17, 18, 9); k.cyl('#14181a', -4, 18.4, 48, 13, 13, 1.4, 9); for (const s of [-1, 1]) k.cyl('#5d5148', -4 + s * 15, 28, 48, 2, 2, 40, 5); k.cone('#4a4438', -4, 54, 48, 24, 16, 4, 0, PI / 4); for (const [x, z] of [[-88, 34], [92, 4]]) { k.cyl('#4f453d', x, 30, z, 5, 3, 62, 6, 0, 0, 0.08); for (const [a, l] of [[0.4, 34], [2.7, 30], [4.4, 26]]) k.put(new THREE.CylinderGeometry(1, 2.4, l, 4), '#5d5148', x + Math.cos(a) * 11, 62, z + Math.sin(a) * 11, 0, -a, -0.8); } },
+  mausolee: k => { const a = '#8b918b', b = '#6b726c'; for (let i = 0; i < 3; i++) k.box(i % 2 ? b : a, 0, 5 + i * 10, -18, 150 - i * 16, 10, 104 - i * 14); k.box(a, 0, 62, -24, 92, 66, 54); for (let i = 0; i < 4; i++) k.cyl('#a3a9a2', -45 + i * 30, 60, 12, 6.5, 5.6, 62, 8); k.box(b, 0, 97, -10, 122, 10, 82); k.box(a, 0, 107, -10, 104, 10, 68); k.box(b, 0, 116, -10, 78, 9, 50); k.box(a, 0, 125, -10, 46, 9, 30); k.box('#14181a', 0, 54, 4, 24, 46, 3); for (const [x, z, r] of [[-62, 52, 0.06], [-30, 62, -0.05], [32, 60, 0.08], [64, 50, -0.08], [0, 74, 0.03]]) { k.box(a, x, 13, z, 17, 26, 6, 0, 0, r); k.cyl(a, x, 26, z, 8.5, 8.5, 6, 9, PI / 2, 0, r); k.box('#4a5448', x, 1.5, z + 15, 17, 3, 24); } k.part('glow'); k.box('#8dffd8', 0, 56, 6, 5, 26, 1); for (const s of [-1, 1]) k.cone('#8dffd8', s * 66, 32, 22, 5, 17, 6); },
+  // a gate over the road, along x: the raiders walk under it
+  porte: k => { const d = '#57465a', e = '#6d5a6b'; for (const s of [-1, 1]) { k.box(d, 0, 62, s * 62, 46, 124, 44); k.box(e, 0, 10, s * 62, 60, 20, 58); k.cone(d, 0, 160, s * 62, 32, 74, 4, 0, PI / 4); for (const x of [-25, 25]) k.cone(e, x, 90, s * 74, 7, 44, 4, s * 0.5); } k.box(e, 0, 118, 0, 34, 28, 90); for (let i = -3; i <= 3; i++) { k.cone(d, 0, 144, i * 13, 6, 28, 4); k.cone('#8d979e', 0, 96, i * 12, 4, 20, 4, PI); } k.part('glow'); for (const s of [-1, 1]) { for (const x of [-23.6, 23.6]) k.box('#ff7a2a', x, 60, s * 62, 1, 46, 9); k.box('#ff7a2a', 0, 60, s * 62 + 22.4, 9, 46, 1); } k.ball('#ffb03a', 18, 118, 0, 6, 9, 9, 0); k.ball('#ffb03a', -18, 118, 0, 6, 9, 9, 0); },
+  grandeforge: k => { const a = '#5a4a54', b = '#77646c', i = '#6d7780'; k.cyl(a, -34, 52, -24, 58, 38, 104, 9); k.cyl(b, -34, 106, -24, 44, 44, 11, 9); k.cyl(a, -34, 140, -24, 20, 15, 62, 8); k.ball('#1a1216', -34, 32, 18, 27, 29, 15); k.box(b, 52, 11, 26, 44, 22, 34); k.box(i, 52, 33, 26, 22, 20, 20); k.box('#8d979e', 52, 49, 26, 62, 15, 27); k.cone('#8d979e', 93, 50, 26, 10, 30, 6, 0, 0, -PI / 2); k.cyl('#5b3a22', 50, 74, 26, 3.4, 3.4, 62, 6, 0, 0, 0.9); k.box(i, 30, 92, 26, 26, 24, 24, 0, 0, 0.9); for (let n = 0; n < 5; n++) k.box('#9aa3aa', 44 + n * 11, 27, -40, 4, 54, 7, -0.25); k.box(b, 66, 24, -46, 64, 6, 7); k.cyl(b, 2, 12, 58, 17, 20, 24, 8); k.part('glow'); k.ball('#ff8a24', -34, 29, 27, 20, 21, 9); k.cyl('#ffb03a', 2, 24.6, 58, 16, 16, 1.4, 8); k.cyl('#ff8a24', -34, 172, -24, 13, 13, 2, 8); k.box('#ffd25a', 60, 57.6, 26, 32, 2.4, 6); },
+  escalier: k => { const d = '#57475a', e = '#705d6e'; for (let i = 0; i < 11; i++) k.box(i % 2 ? d : e, -92 + i * 17, 9 + i * 8, 0, 17, 18 + i * 16, 78); k.box(d, 104, 102, 0, 36, 204, 92); for (const s of [-1, 1]) { k.cyl(d, 104, 236, s * 36, 11, 8, 76, 7); k.cone(e, 104, 290, s * 36, 11, 40, 6); k.cyl(e, -106, 24, s * 48, 11, 9, 48, 7); } k.part('glow'); for (const s of [-1, 1]) { k.cone('#ff8a2a', -106, 62, s * 48, 8, 28, 6); k.cone('#ffd25a', -106, 57, s * 48, 4, 14, 6); } for (let i = 0; i < 11; i += 2) k.box('#ff6a1c', -92 + i * 17, 9 + i * 8, 39.4, 9, 4, 1); k.ball('#ff6a1c', 104, 222, 0, 13, 16, 13); },
+  // landmarks beyond the field, full size
   volcan: k => { k.cyl('#5b4a42', 0, 90, 0, 250, 84, 190, 11); k.cyl('#6d574b', 0, 176, 0, 104, 74, 30, 11); for (let i = 0; i < 6; i++) k.cone('#5b4a42', 170 * Math.cos(i * 1.05), 40, 170 * Math.sin(i * 1.05), 80, 110, 6); k.part('glow').cyl('#ff8a24', 0, 190, 0, 66, 66, 5, 11); for (const a of [0.9, 1.6, 2.3]) k.put(new THREE.CylinderGeometry(7, 12, 150, 5), '#ff6a1c', 128 * Math.cos(a), 128, 128 * Math.sin(a), 0, -a, 0.72); },
-  trone: k => { const d = '#1f1a22', e = '#2d2630'; k.cyl(e, 0, 20, 0, 190, 160, 40, 10); k.cyl(d, 0, 140, 0, 78, 52, 220, 8); k.cyl(e, 0, 262, 0, 66, 58, 30, 8); for (let i = 0; i < 8; i++) { const a = i * PI / 4; k.cone(d, 58 * Math.cos(a), 310, 58 * Math.sin(a), 14, 80, 5, -Math.sin(a) * -0.16, 0, -Math.cos(a) * 0.16); if (i % 2) k.cone(e, 130 * Math.cos(a), 110, 130 * Math.sin(a), 30, 190, 6); } k.cone(d, 0, 330, 0, 34, 130, 7); k.part('glow'); for (let i = 0; i < 6; i++) k.box('#9fe0ff', 62 * Math.cos(1.57 + (i - 2.5) * 0.3), 110 + (i % 3) * 52, 62 * Math.sin(1.57 + (i - 2.5) * 0.3), 9, 26, 6, 0, PI / 2 - (1.57 + (i - 2.5) * 0.3)); },
+// the king's seat, seen from far: steps, a back of black blades, and a cold light where the fire should be
+  trone: k => { const d = '#4a3f58', e = '#62546f', f = '#332a3e'; for (let i = 0; i < 4; i++) k.box(i % 2 ? d : e, 0, 14 + i * 26, 20 - i * 16, 420 - i * 62, 28, 260 - i * 44); k.box(d, 0, 138, 0, 200, 60, 120); k.box(e, 0, 172, 8, 150, 12, 100); for (const s of [-1, 1]) { k.box(d, s * 88, 196, 14, 30, 70, 120); k.ball(e, s * 88, 238, 66, 22, 18, 22); k.cyl(f, s * 176, 120, 60, 26, 18, 180, 7); k.cone(f, s * 176, 236, 60, 26, 60, 7); } for (let i = -3; i <= 3; i++) k.box(i % 2 ? d : f, i * 27, 300 - Math.abs(i) * 16, -40, 24, 290 - Math.abs(i) * 34, 26, -0.06); for (let i = -3; i <= 3; i++) k.cone(i % 2 ? e : d, i * 27, 480 - Math.abs(i) * 34, -50, 18, 96, 4, -0.06, PI / 4); k.part('glow'); for (const s of [-1, 1]) { k.cone('#8fdcff', s * 176, 292, 60, 15, 62, 6); k.box('#8fdcff', s * 27, 330, -24, 10, 46, 6); } k.ball('#dff6ff', 0, 372, -22, 17, 17, 8); for (let i = 0; i < 4; i++) k.box('#5fb4de', 0, 29 + i * 26, 151 - i * 38, 60, 4, 4); },
   // what is defended once away from the citadel: tents round the lantern that holds the ember
   camp: k => { k.cyl('#8f8a7d', 0, 1.6, 0, 39, 37, 3.4, 12); for (let i = 0; i < 3; i++) { const a = 0.5 + i * 2 * PI / 3, x = 25 * Math.cos(a), z = 25 * Math.sin(a); k.cone(i === 1 ? '#3f6fb5' : C.sail, x, 13, z, 12.5, 21, 6, 0, a); k.cyl(C.wood2, x, 25, z, 0.6, 0.6, 6, 4); k.box(C.dark, x - 8.6 * Math.cos(a), 8, z - 8.6 * Math.sin(a), 1.4, 10, 5, 0, -a); } for (let i = 0; i < 10; i++) { const a = i * PI / 5 + 0.1; if (i % 3) k.cone(C.wood2, 37 * Math.cos(a), 8, 37 * Math.sin(a), 2, 15, 5); } k.cyl(C.stone, 0, 7, 0, 9, 7, 9, 8); k.cyl(C.iron, 0, 20, 0, 1.6, 1.6, 18, 6); k.cyl(C.gold, 0, 30, 0, 4.4, 7, 3, 8); for (let i = 0; i < 4; i++) k.cyl(C.gold, 6 * Math.cos(i * PI / 2), 38, 6 * Math.sin(i * PI / 2), 0.6, 0.6, 15, 4); k.cone(C.gold, 0, 48.5, 0, 8.6, 8, 8); k.part('glow').cone(C.fire, 0, 38, 0, 4.4, 13, 7); k.cone(C.fire2, 0.4, 36, 0, 2.8, 8, 6); },
   // the builder: a broad fellow in a leather apron, hood in his player's colour, mallet in hand and a log on his back
@@ -7560,7 +7631,7 @@ function focus(x, y, now) { goTo(x, y, zNear(), now); }
 function island(k, now) { if (W.key) { overview(now); return; } if (k >= W.ZONES) { goTo(W.CX, W.CY, zFor(900, 900), now); return; }
   const b = W.POOLS[k], z = clampZ(zNear()), left = b[0] < W.CX, low = b[1] > W.CY;
   goTo(b[0] + (left ? 0.33 : -0.2) * cw / z, b[1] + (low ? -0.27 : 0.27) * ch / (z * SIN), z, now); }
-function overview(now) { if (W.key) { const b = W.bounds(), far = !!C.LEVELS[W.key - 1].marks; goTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + (far ? -100 : 30), zWhole() * (far ? 0.9 : 1), now); return; } goTo(W.CX, W.CY + 90, zWhole(), now); }
+function overview(now) { if (W.key) { const b = W.bounds(); goTo((b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + 30, zWhole(), now); return; } goTo(W.CX, W.CY + 90, zWhole(), now); }
 function home(now) { const si = G.mySeat(); if (si < 0) overview(now); else island(si, now); }
 // the point of the ground under a point of the screen
 function toWorld(px, py, out) {
@@ -7600,7 +7671,7 @@ const plane = (x, y, w, tex, lift) => { const g = new THREE.PlaneGeometry(w, w);
 const deep = plane(-9000, -9000, W.WORLD + 18000, null, -3), sea = plane(-9000, 0, W.WORLD + 18000, null, -2); sea.visible = false;      // sea: past the painted square, on a coast
 for (let i = 0; i < GN * GN; i++) { const m = plane(0, 0, 1, null); m.done = false; sheets.push(m); }
 // the painted square: the whole island, or the field of a campaign map and what lies round it
-function lay() { const wide = W.SEA === 's' ? 600 : 0; X0 = W.key ? 350 - wide : -300; X1 = W.key ? 2850 + wide : W.WORLD + 300; SPAN = X1 - X0; GS = SPAN / GN; base = null; sheets.forEach((m, i) => { m.scale.set(GS, 1, GS); m.position.set(X0 + (i % GN + 0.5) * GS, 0, X0 + (Math.floor(i / GN) + 0.5) * GS); }); }
+function lay() { const wide = W.SEA === 's' || (W.RIVER && W.RIVER.X[0] < W.FIELD.x - 300) ? 600 : 0; X0 = W.key ? 350 - wide : -300; X1 = W.key ? 2850 + wide : W.WORLD + 300; SPAN = X1 - X0; GS = SPAN / GN; base = null; sheets.forEach((m, i) => { m.scale.set(GS, 1, GS); m.position.set(X0 + (i % GN + 0.5) * GS, 0, X0 + (Math.floor(i / GN) + 0.5) * GS); }); }
 lay();
 function paint(px, x, y, w, flat) {
   const c = document.createElement('canvas'); c.width = c.height = px; const x2 = c.getContext('2d'), s = px / w; x2.fillStyle = PAL.sea; x2.fillRect(0, 0, px, px); x2.setTransform(s, 0, 0, s, -x * s, -y * s); x2.lineJoin = 'round';
@@ -8139,7 +8210,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 13;
+const PROTO = 14;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
