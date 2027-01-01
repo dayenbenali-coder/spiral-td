@@ -189,6 +189,12 @@ dialog button.primary:not(:disabled):hover,#over button.primary:not(:disabled):h
 #dCamp .dot.sel,#dCamp .dot:focus-visible{outline:3px solid #fff3d0;outline-offset:3px}
 #cpCard{position:absolute;width:320px;display:grid;gap:8px;padding:16px 18px;background:linear-gradient(rgba(21,26,46,.96),rgba(23,18,15,.97));border:1.5px solid #8a6330;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.65)}#cpCard[hidden],#cpCard [hidden]{display:none}
 #cpCard p{margin:0}#cpCard h3{margin:0;font-size:27px;line-height:1.05}#cpLand{color:#cdb88f;font-size:15px}#cpAutoL{display:flex;align-items:center;gap:8px}#cpAuto{width:20px;height:20px;accent-color:var(--acc)}
+#sand{position:absolute;left:12px;top:12px;width:272px;max-height:calc(100% - 24px);overflow-y:auto;padding:10px 12px;z-index:3;color:#f3ead4;background:linear-gradient(rgba(21,26,46,.95),rgba(23,18,15,.96));border:1.5px solid #8a6330;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);zoom:var(--text,1);scrollbar-color:#8a6330 transparent}#sand[hidden]{display:none}
+#sand .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px}#sand h3{margin:0;font-size:24px;color:#f0c56a}#sand p{margin:10px 0 5px;font-size:14px;color:#cdb88f}#sand.fold #sBody{display:none}#sand.fold{width:auto}
+#sand button{background:rgba(36,28,20,.82);border:1.5px solid #8a6330;border-radius:7px;color:#f3ead4;padding:4px 8px;min-height:32px;font-size:14px}#sand button:hover{background:#8f2a1c;border-color:#e3a92f}#sand button.primary{background:#8f2a1c;border-color:#ffd25a}
+#sand .seg{display:flex;gap:4px;margin-bottom:4px}#sand .seg>*{flex:1;min-width:0}#sWave{font:700 17px/1.2 inherit;color:#f3ead4;background:#241c18;border:1.5px solid #8a6330;border-radius:7px;padding:3px 8px;text-align:center;color-scheme:dark}
+#sFoes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 8px}#sand #sFoes button{padding:0;min-height:0;aspect-ratio:1;overflow:hidden}#sFoes canvas{width:100%;height:100%;display:block}#sand #sFoes .boss{border-color:#e2523c}
+#dSand .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}#dSand .maps button{text-align:left}#dSand h3{margin:14px 0 6px}
 #cpFoes{display:flex;flex-wrap:wrap;gap:6px}#cpFoes:empty,#cpInfo:empty{display:none}#cpFoes .who{width:64px;text-align:center;font-size:12px;line-height:1.1;color:#cdb88f}#cpFoes canvas{width:56px;height:56px;display:block;margin:0 auto 2px;border:1.5px solid #6f5024;border-radius:8px;background:rgba(52,40,30,.72)}#cpFoes .boss{color:#ffb37a}#cpFoes .boss canvas{border-color:#e2523c}
 @media(max-width:700px){#cpTop{left:14px;top:12px;max-width:66vw}#cpTop h2{font-size:32px}#cpClose{right:12px;top:12px}#cpLore{left:14px;bottom:12px}#cpCard{width:280px}}
 dialog button.quiet,#crew button.quiet,#cList .who{background:none;border-color:transparent}
@@ -270,6 +276,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
       <button id="mCamp"><b>Campagne</b></button>
       <button id="mNew"><b>Nouvelle partie</b></button>
       <button id="mEnd"><b>Sans fin</b></button>
+      <button id="mSand"><b>Bac à sable</b></button>
       <button id="mDrop" hidden><b>Abandonner la partie</b></button>
       <button id="mTeam" hidden><b>Jouer avec des amis</b><span></span></button>
       <button id="mTree"><b>Améliorations</b></button>
@@ -307,6 +314,15 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
         <ul id="cList"></ul>
         <p id="cNet" class="mute"></p>
         <button id="bQuit" class="quiet" hidden>Abandonner</button>
+      </section>
+      <section id="sand" hidden aria-label="Bac à sable">
+        <div class="bhead"><h3>Bac à sable</h3><button id="sFold" aria-expanded="true">Réduire</button></div>
+        <div id="sBody">
+          <p>Niveau des tours posées</p><div id="sLvl" class="seg"></div>
+          <p>Vague, et force des monstres</p><div class="seg"><input id="sWave" type="number" min="1" max="200" value="1" aria-label="Numéro de la vague"><button id="sGo">Y aller</button></div>
+          <p>Envoyer des monstres</p><div id="sNum" class="seg"></div><div id="sFoes"></div>
+          <div class="seg"><button id="sKill">Effacer les monstres</button><button id="sRaze">Effacer les tours</button></div>
+        </div>
       </section>
       <div id="over" class="sheet" hidden>
         <h2 id="oHead">La citadelle est tombée</h2>
@@ -420,6 +436,12 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   <div id="cpTop"><h2 id="cpHead">Campagne</h2><div class="row"><button id="cpN">Normale</button><button id="cpH">Pas le droit à l’erreur</button></div><p id="cpNote"></p></div>
   <button id="cpClose" data-close>Fermer</button>
   <button id="cpLore">Histoire</button>
+</dialog>
+
+<dialog id="dSand">
+  <div class="dhead"><h2>Bac à sable</h2><button data-close>Annuler</button></div>
+  <p>Or et vies illimités, toutes les tours jusqu’au niveau 8, tous les monstres à volonté. Rien n’est gagné, rien n’est perdu : ni runes, ni record.</p>
+  <div id="sMaps"></div>
 </dialog>
 
 <dialog id="dLore" class="small">
@@ -1995,7 +2017,7 @@ const hpBase = n => BAL.hp0 * Math.pow(BAL.hpG, n - 1) * (1 + BAL.hpL * (n - 1))
 const goldBase = n => BAL.gold0 * (1 + BAL.goldL * (n - 1));
 const armorBase = n => BAL.armor0 * Math.pow(BAL.armorG, n - 1);
 // the same, for wave w of whatever is being played
-let HARD = false;      // the run in play allows no mistake
+let HARD = false, SAND = false;      // the run in play allows no mistake; or is a sandbox, where nothing is lost and nothing is earned
 const hpFor = (t, w) => LV ? (HARD ? LV.mercy : 1) * hpBase(LV.v(w)) * (FOES[t].boss ? LV.bossHp * (w < LV.waves ? 0.45 : 1) : FOES[t].hp * LV.grit) : hpBase(w) * FOES[t].hp;
 const goldFor = (t, w) => LV ? goldBase(LV.v(w)) * LV.step * (FOES[t].boss ? 16 : FOES[t].gold) : goldBase(w) * FOES[t].gold;
 const clearGold = w => LV ? (15 + 3 * LV.v(w)) * LV.step : 15 + 3 * w;
@@ -2021,7 +2043,7 @@ function spawnList(n) {
   return out;
 }
 function waveName(n) {
-  if (LV) return n > LV.waves ? '' : CMA.waveName(LV, n);
+  if (LV) return n > LV.waves && !SAND ? '' : CMA.waveName(LV, n);
   if (n % 10 === 0) { try { const b = CMB.bossFor(n), f = FOES[FID[b[0]]]; return b[1] > 1 ? b[1] + ' ' + f.many : f.one.charAt(0).toUpperCase() + f.one.slice(1); } catch (e) {} }
   try { return String(CMF.waveName(n)).slice(0, 26); } catch (e) { return 'Assaillants'; }
 }
@@ -2062,6 +2084,8 @@ function mods(lv, stars) {
     unlock: TOWERS.map(t => !t.elite || L(t.elite) > 0),
   };
 }
+// what a player may do in this run: in the sandbox every tower is his, up to the highest level there is
+const TOP = 8, PURSE = 1e6, seatMods = (lv, stars) => { const m = mods(lv, stars); if (SAND) { m.unlock = TOWERS.map(() => true); m.maxLvl = TOP; } return m; };
 const worth = t => TOWERS[t.t].cost * Math.pow(2, t.l - 1);                 // list price of a tower as it stands
 const fee = (t, l, m) => Math.round(price(t, l, m) * 0.5);                     // fusing two towers of a level costs half the upgrade of that level
 const price = (t, l, m) => Math.round(TOWERS[t].cost * Math.pow(2, l - 1) * m.cost);
@@ -2088,20 +2112,20 @@ const MAP = 6, MAPC = 8;                                // changes with the map:
 // a plain game ends with a victory once this wave, the last new boss, is beaten; an endless one never does
 const LAST = 60, lastOf = S => S.camp ? CMA.LEVELS[S.camp - 1].waves : LAST, won = S => !S.endless && S.cleared >= lastOf(S) && S.lives > 0;
 // puts a map of the campaign in play (1 to 30), or the spiral (0)
-function useLevel(n, hard) {
-  HARD = !!(n && hard);
+function useLevel(n, hard, sand) {
+  HARD = !!(n && hard); SAND = !!sand;
   n = CMA.LEVELS[n - 1] ? n : 0; if (n === W.key) return;
   LV = n ? CMA.LEVELS[n - 1] : null; W.use(LV); PLOTS = W.PLOTS; PATH_L = W.PATH_L; posAt = W.posAt; lastWave = 0; lastList = []; api.PLOTS = PLOTS; api.PATH_L = PATH_L; api.posAt = posAt;
 }
 const PH = ['port', 'prep', 'wave', 'over'];
 function newState() {
-  return { run: 0, phase: 'port', tick: 0, wave: 0, cleared: 0, timer: -1, si: 0, st: 0, spawn: [], lives: 20, livesMax: 20, speed: 1, paused: false, auto: true, endless: true, camp: 0, hard: false,
+  return { run: 0, phase: 'port', tick: 0, wave: 0, cleared: 0, timer: -1, si: 0, st: 0, spawn: [], lives: 20, livesMax: 20, speed: 1, paused: false, auto: true, endless: true, camp: 0, hard: false, sand: false, extra: [], xt: 0, summon: false,
     seats: Array.from({ length: MAXP }, () => null), za: Array.from({ length: MAXP }, () => 0), hold: false,
     towers: [], tmap: [], enemies: [], shots: [], nid: 1, rng: 1, reef: 1, tv: 0, ev: [] };
 }
 function mkSeat(p) {
   const lv = cleanLv(p.lv), stars = cleanStars(p.stars);
-  return { pid: String(p.pid).slice(0, 24), name: cleanName(p.name), gold: 0, lv, stars, m: mods(lv, stars), on: true, away: 0, ack: 0, k: 0, sv: 0, wx: 0, wy: 0, mx: -1, my: -1, wa: 0, wd: 0 };
+  return { pid: String(p.pid).slice(0, 24), name: cleanName(p.name), gold: 0, lv, stars, m: seatMods(lv, stars), on: true, away: 0, ack: 0, k: 0, sv: 0, wx: 0, wy: 0, mx: -1, my: -1, wa: 0, wd: 0 };
 }
 // the outermost island in play: seat i lives on island i, so it is the highest seat taken
 const rest = (s, i) => { s.wx = W.FLAG[i][0]; s.wy = W.FLAG[i][1]; s.mx = s.my = -1; s.wd = 0; };      // a builder waits beside his flag
@@ -2143,7 +2167,7 @@ function seatSync(S, present, dt) {
     const lv = cleanLv(p.lv), stars = cleanStars(p.stars), name = cleanName(p.name);
     if (name !== s.name) { s.name = name; ch = true; }
     if (stars !== s.stars || lv.some((v, i) => v !== s.lv[i])) {
-      const was = s.m; s.lv = lv; s.stars = stars; s.m = mods(lv, stars); ch = true;
+      const was = s.m; s.lv = lv; s.stars = stars; s.m = seatMods(lv, stars); ch = true;
       if (live && S.wave === 0) { s.gold = Math.max(0, s.gold + s.m.start - was.start); const d = S.hard ? 0 : s.m.lives - was.lives; S.lives += d; S.livesMax += d; }      // bought before the first wave: it counts at once
     }
   }
@@ -2174,12 +2198,13 @@ function seatSync(S, present, dt) {
   return ch;
 }
 
-function startRun(S, id, camp, hard) {
-  S.camp = camp || 0; S.hard = !!(S.camp && hard); useLevel(S.camp, S.hard);
+function startRun(S, id, camp, hard, sand) {
+  S.camp = camp || 0; S.sand = !!sand; S.hard = !!(S.camp && hard && !sand); useLevel(S.camp, S.hard, S.sand); S.extra = []; S.summon = false;
+  for (const s of S.seats) if (s) s.m = seatMods(s.lv, s.stars);
   S.run = id; S.phase = 'prep'; S.tick = 0; S.wave = 0; S.cleared = 0; S.timer = -1; S.si = 0; S.st = 0; S.spawn = []; S.hold = false;
   S.towers = []; S.enemies = []; S.shots = []; S.nid = 1; S.rng = ((id ^ 0x9e3779b9) >>> 0) || 1; S.paused = false;
   let lives = LIVES0 - LIVES_MATE;
-  for (const s of S.seats) if (s) { s.gold = s.on ? s.m.start : 0; s.k = s.sv = 0; if (s.on) lives += LIVES_MATE + s.m.lives; }
+  for (const s of S.seats) if (s) { s.gold = S.sand ? PURSE : s.on ? s.m.start : 0; s.k = s.sv = 0; if (s.on) lives += LIVES_MATE + s.m.lives; }
   lives = S.hard ? 1 : Math.max(LIVES0, lives);      // no room for error: one life, whatever the upgrades
   S.seats.forEach((s, i) => { if (s) rest(s, i); });
   S.lives = S.livesMax = lives; S.tv++; refresh(S); S.ev.push(['run']);
@@ -2289,6 +2314,7 @@ function step(S, auth) {
     for (let i = 0; i < MAXP; i++) if (S.za[i]) { const o = i + 4 * ((S.si + i) % W.NR); spawnFoe(S, S.spawn[S.si][0], W.spawnAt(o), o, S.wave); }      // two roads: they take turns
     S.si++; if (S.si < S.spawn.length) S.st = S.spawn[S.si][1];
   }
+  if (S.sand) { for (const s of S.seats) if (s) s.gold = PURSE; if (auth && S.extra.length && --S.xt <= 0) { const q = S.extra.shift(); spawnFoe(S, q[0], W.spawnAt(q[1]), q[1], S.wave); S.xt = 9; } }      // raiders called by hand come in one after the other
   const E = S.enemies; let brood = null;
   for (const e of E) {
     const F = FOES[e.t]; let v = F.sp * TS * S.reef;
@@ -2297,7 +2323,7 @@ function step(S, auth) {
     if (e.bt > 0) { e.bt--; e.hp -= e.bn * DT * TS; if (e.hp <= 0 && e.by < 0) e.by = e.bs; }      // burning
     if (F.regen && e.hp > 0 && e.hp < e.mh) e.hp = Math.min(e.mh, e.hp + F.regen * e.mh * DT);
     e.d += v * DT;
-    if (e.d >= PATH_L) { e.hp = -1; e.out = 1; const n = fatal(F, e.w) ? Math.max(0, S.lives) : F.leak || 1; S.lives -= n; S.ev.push(['leak', n]); continue; }
+    if (e.d >= PATH_L) { e.hp = -1; e.out = 1; const n = fatal(F, e.w) ? Math.max(0, S.lives) : F.leak || 1; if (!S.sand) S.lives -= n; S.ev.push(['leak', n]); continue; }
     posAt(e.d, _p, e.o); e.x = _p[0]; e.y = _p[1]; e.a = _p[2];
     if (F.mend && e.hp > 0 && (S.tick + e.id) % TPS === 0) {                                   // once a second, heals the raiders around it
       const r2 = F.mend[0] * F.mend[0];
@@ -2371,7 +2397,7 @@ function step(S, auth) {
         S.ev.push(['clr', w]);
       }
       if (won(S)) { S.phase = 'over'; S.timer = -1; S.shots.length = 0; S.ev.push(['won']); }
-      else if (all && !S.enemies.length) { S.phase = 'prep'; S.timer = S.auto ? AUTO_T : -1; S.shots.length = 0; }
+      else if (all && !S.enemies.length && !S.extra.length) { if (S.summon) { S.summon = false; S.wave--; S.cleared = Math.min(S.cleared, S.wave); } S.phase = 'prep'; S.timer = S.auto ? AUTO_T : -1; S.shots.length = 0; }
     }
   }
   if (S.ev.length > 400) S.ev.splice(0, S.ev.length - 400);
@@ -2385,16 +2411,17 @@ function applyCmd(S, si, c) {
   const mine = p => { const t = int(p, 0, PLOTS.length - 1) ? S.tmap[p] : null; return t && t.s === si ? t : null; };
   let t, cost;
   switch (c.o) {
-    case 'go': if (live || !int(c.r, 1, 2147483647)) return false; startRun(S, c.r, int(c.l, 1, CMA.LEVELS.length) ? c.l : 0, c.h === 1); S.auto = c.a !== 0; S.endless = !S.camp && c.e !== 0; return true;                 // auto or by hand: chosen with the run, for the whole of it
+    case 'go': if (live || !int(c.r, 1, 2147483647)) return false; startRun(S, c.r, int(c.l, 1, CMA.LEVELS.length) ? c.l : 0, c.h === 1, c.b === 1); S.auto = c.a !== 0; S.endless = S.sand || (!S.camp && c.e !== 0); return true;                 // auto or by hand: chosen with the run, for the whole of it
     case 'n':                                   // the next wave: when the sea is clear, or early once the whole wave has come in
       if (S.phase !== 'prep' && !(S.phase === 'wave' && S.si >= S.spawn.length && S.enemies.length < EARLY_MAX)) return false;
       if (!S.endless && S.wave >= lastOf(S)) return false;
+      if (S.summon) { S.summon = false; S.wave--; }
       launch(S); return true;
     case 'b':
       if (!live || !int(c.p, 0, PLOTS.length - 1) || !int(c.t, 0, TOWERS.length - 1) || S.tmap[c.p] || kept(c.p) || !me.m.unlock[c.t] || S.towers.length >= TOWERS_MAX) return false;
       cost = price(c.t, 1, me.m);
       if (me.gold < cost) return false;
-      me.gold -= cost; S.towers.push({ p: c.p, t: c.t, l: 1, s: si, cd: 0, g: 0, ang: -Math.PI / 2, kick: 0, b: SITE });          // a site, until the builder gets there
+      me.gold -= cost; S.towers.push({ p: c.p, t: c.t, l: 1, s: si, cd: 0, g: 0, ang: -Math.PI / 2, kick: 0, b: S.sand ? 0 : SITE }); if (S.sand && int(c.l, 1, TOP)) S.towers[S.towers.length - 1].l = c.l;          // a site, until the builder gets there
       break;
     case 'w':                                  // send the builder somewhere
       if (!live || !num(c.x, 0, W.WORLD) || !num(c.y, 0, W.WORLD)) return false;
@@ -2402,7 +2429,7 @@ function applyCmd(S, si, c) {
       return true;
     case 'u':
       t = live && mine(c.p);
-      if (!t || t.b || t.l >= GOLD_MAX) return false;
+      if (!t || t.b || t.l >= (S.sand ? TOP : GOLD_MAX)) return false;
       cost = price(t.t, t.l, me.m);
       if (me.gold < cost) return false;
       me.gold -= cost; t.l++;
@@ -2432,6 +2459,21 @@ function applyCmd(S, si, c) {
       if (!t || !to) return false;
       t.s = c.to;
       break;
+    // ---------- the sandbox only
+    case 'S':                                   // call raiders: c.n of the kind c.t, as tough as those of the wave in hand
+      if (!live || !S.sand || !int(c.t, 0, FOES.length - 1) || !int(c.n, 1, 100) || S.extra.length > 300) return false;
+      if (S.phase === 'prep') { S.wave++; S.summon = true; S.spawn = spawnList(S.wave); S.si = S.spawn.length; S.phase = 'wave'; S.timer = -1; }
+      for (let i = 0; i < c.n; i++) S.extra.push([c.t, si + 4 * (S.extra.length % W.NR)]);
+      return true;
+    case 'W':                                   // be at wave c.w, on a clear field
+      if (!live || !S.sand || !int(c.w, 1, 200)) return false;
+      S.enemies = []; S.shots = []; S.extra = []; S.summon = false; S.spawn = []; S.si = 0; S.phase = 'prep'; S.timer = -1; S.wave = S.cleared = c.w - 1;
+      return true;
+    case 'K':                                   // sweep: the raiders (0) or the towers (1)
+      if (!live || !S.sand || !int(c.w, 0, 1)) return false;
+      if (c.w === 1) { S.towers = []; S.shots = []; break; }
+      for (const e of S.enemies) e.hp = 0; S.enemies = []; S.shots = []; S.extra = []; S.si = S.spawn.length;
+      return true;
     case 'm': t = mine(c.p); if (!t || !int(c.m, 0, 2)) return false; t.g = c.m; return true;
     case 'v': if (!int(c.s, 1, 3)) return false; S.speed = c.s; return true;
     case 'Q': if (!live) return false; S.phase = 'over'; S.ev.push(['over']); return true;
@@ -2459,18 +2501,18 @@ function encode(S, whole) {
   } else S._cur = 0;
   for (const e of list) E += b36(e.id, 3) + b36(e.t, 1) + b36(e.o, 1) + b36(e.d, 3) + b36(Math.max(1, e.hp / e.mh * 1295), 2) + b36(Math.ceil(e.sl / 2), 1) + b36(e.sf * 35, 1) + b36(S.wave - e.w, 1);
   return { m: S.camp ? MAPC : MAP, r: S.run, ph: PH.indexOf(S.phase), k: S.tick, w: S.wave, c: S.cleared, tm: S.timer, si: S.si, st: Math.ceil(S.st), L: S.lives, LM: S.livesMax,
-    sp: S.speed, pz: S.paused ? 1 : 0, au: S.auto ? 1 : 0, en: S.endless ? 1 : 0, cl: S.camp, ch: S.hard ? 1 : 0, n: S.nid, g: S.rng, z: S.za.join(''), hd: S.hold ? 1 : 0, ea, eb,
+    sp: S.speed, pz: S.paused ? 1 : 0, au: S.auto ? 1 : 0, en: S.endless ? 1 : 0, cl: S.camp, ch: S.hard ? 1 : 0, sb: S.sand ? 1 : 0, n: S.nid, g: S.rng, z: S.za.join(''), hd: S.hold ? 1 : 0, ea, eb,
     S: S.seats.map(s => s ? [s.pid, s.name, Math.round(s.gold * 10) / 10, packLv(s.lv), s.stars, s.ack, s.on ? 1 : 0, s.k, s.sv, Math.round(s.wx), Math.round(s.wy), s.mx, s.my] : 0), T, E };
 }
-function decode(o, prev) { const was = W.key, hard = HARD, S = read(o, prev); if (!S) useLevel(was, hard); return S; }      // a picture that makes no sense leaves the map as it was
+function decode(o, prev) { const was = W.key, hard = HARD, sand = SAND, S = read(o, prev); if (!S) useLevel(was, hard, sand); return S; }      // a picture that makes no sense leaves the map as it was
 function read(o, prev) {
   if (!o || typeof o !== 'object' || o.m !== (o.cl ? MAPC : MAP) || typeof o.T !== 'string' || typeof o.E !== 'string' || o.T.length % 6 || o.E.length % 13 || o.T.length > 6 * TOWERS_MAX || o.E.length > 52000) return null;
   if (!Array.isArray(o.S) || o.S.length !== MAXP || typeof o.z !== 'string' || !/^[01]+$/.test(o.z) || o.z.length !== MAXP) return null;
   if (!int(o.ph, 0, 3) || !num(o.k, 0, 1e12) || !int(o.w, 0, 1e6) || !int(o.c, 0, 1e6) || !num(o.tm, -1, 1e6) || !int(o.si, 0, 1e4) || !num(o.st, -5, 1e5)
     || !num(o.L, 0, 1e4) || !int(o.LM, 1, 1e4) || !int(o.sp, 1, 3) || !int(o.n, 1, 46001) || !num(o.g, 0, 4294967296) || !num(o.r, 0, 2147483647) || !int(o.ea, 0, 46001) || !int(o.eb, 0, 46001)) return null;
-  const S = newState(); S.camp = int(o.cl, 1, CMA.LEVELS.length) ? o.cl : 0; S.hard = !!S.camp && o.ch === 1; useLevel(S.camp, S.hard);
+  const S = newState(); S.camp = int(o.cl, 1, CMA.LEVELS.length) ? o.cl : 0; S.sand = o.sb === 1; S.hard = !!S.camp && o.ch === 1 && !S.sand; useLevel(S.camp, S.hard, S.sand);
   S.run = o.r; S.phase = PH[o.ph]; S.tick = o.k; S.wave = o.w; S.cleared = o.c; S.timer = o.tm; S.si = o.si; S.st = o.st; S.lives = o.L; S.livesMax = o.LM;
-  S.speed = o.sp; S.paused = o.pz === 1; S.auto = o.au !== 0; S.endless = !S.camp && o.en !== 0; S.nid = o.n; S.rng = o.g >>> 0 || 1; S.hold = o.hd === 1;
+  S.speed = o.sp; S.paused = o.pz === 1; S.auto = o.au !== 0; S.endless = S.sand || (!S.camp && o.en !== 0); S.nid = o.n; S.rng = o.g >>> 0 || 1; S.hold = o.hd === 1;
   S.za = o.z.split('').map(Number);
   S.spawn = S.phase === 'wave' ? spawnList(S.wave) : [];
   for (let i = 0; i < MAXP; i++) {
@@ -2512,7 +2554,7 @@ function read(o, prev) {
 const spiralList = n => { const k = LV; LV = null; lastWave = 0; const l = spawnList(n); LV = k; lastWave = 0; return l; }, doom = (F, w) => !!F.boss && w >= DOOM;
 // the waves that bring a boss
 const bossWave = (S, w) => S.camp ? !!CMA.bossOf(CMA.LEVELS[S.camp - 1], w) : w % 10 === 0;
-const api = { spiralList, doom, bossWave, useLevel, lastOf, runesFor, LEVELS: CMA.LEVELS, REGIONS: CMA.REGIONS, LAST, won, DOOM, fatal, kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
+const api = { TOP, spiralList, doom, bossWave, useLevel, lastOf, runesFor, LEVELS: CMA.LEVELS, REGIONS: CMA.REGIONS, LAST, won, DOOM, fatal, kept, fee, PLAIN, ELITE_WAVE, ELITE_MAX, ELITE_ALL, BAL, TS, TPS, MAXP, CENTER, PATH_L, PLOTS, SPAWN, TOWERS, FOES, NF, FID, NODES, IDX, LVL_DMG, GOLD_MAX, SITE, TOWERS_MAX, AUTO_T, LIVES0, LIVES_MATE,
   posAt, hpBase, goldBase, pearlsFor, starsFor, spawnList, waveName, nodeCost, nodeOpen, mods, price, worth, packLv, cleanLv, cleanName,
   newState, top, seatSync, refresh, startRun, launch, spawnFoe, step, applyCmd, encode, decode };
 return api;
@@ -8269,7 +8311,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 16;
+const PROTO = 17;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
@@ -8422,6 +8464,7 @@ function act(c) {
 // ---------- pearls: every cleared wave pays, once, whoever hosts
 const track = { id: 0, prize: 0 };
 function trackRun() {
+  if (S.sand) return;                                       // the sandbox earns nothing
   if (!S.run || S.phase === 'port' || S.wave === 0 || mySeat() < 0 || (net.role === 'guest' && !net.synced)) return;
   if (track.id !== S.run) {
     track.id = S.run;
@@ -8448,7 +8491,7 @@ const eliteGoal = { e1: () => [Math.min(meta.best, C.ELITE_WAVE), C.ELITE_WAVE, 
   e2: () => [bits(meta.mx), C.PLAIN.length, 'Amener chacune des ' + C.PLAIN.length + ' tours au niveau ' + C.ELITE_MAX + ', en une ou plusieurs parties.'],
   e3: () => [meta.run.id === S.run ? bits(meta.run.t3) : 0, C.PLAIN.length, 'Avoir les ' + C.PLAIN.length + ' tours au niveau ' + C.ELITE_ALL + ' dans la même partie.'] };
 function checkElites() {
-  const si = mySeat(); if (si < 0 || !live() || meta.run.id !== S.run) return;
+  const si = mySeat(); if (S.sand || si < 0 || !live() || meta.run.id !== S.run) return;
   let mx = meta.mx, t3 = meta.run.t3;
   for (const t of S.towers) if (t.s === si && !t.b && !C.TOWERS[t.t].elite) { if (t.l >= C.ELITE_MAX) mx |= 1 << t.t; if (t.l >= C.ELITE_ALL) t3 |= 1 << t.t; }
   const won = [meta.best >= C.ELITE_WAVE && 'e1', bits(mx) >= C.PLAIN.length && 'e2', bits(t3) >= C.PLAIN.length && 'e3'].filter(id => id && !meta.lv[C.IDX[id]]);
@@ -8641,6 +8684,7 @@ function showFoe(t, known, btn) {
 }
 function openBook() {
   const seen = new Set(), upTo = Math.max(meta.best, live() ? S.wave : 0) + 1; book.wave = live() && going() ? Math.max(1, S.phase === 'wave' ? S.wave : S.wave + 1) : 1; book.t = -1;
+  const free = S.sand && live(); if (free) C.FOES.forEach((F, t) => seen.add(t));      // in the sandbox the whole book is open
   const mark = t => { if (t == null || seen.has(t)) return; seen.add(t); const F = C.FOES[t]; if (F.split) mark(C.FID[F.split[0]]); if (F.brood) mark(C.FID[F.brood[0]]); };
   for (let n = 1; n <= upTo; n++) for (const q of C.spiralList(n)) mark(q[0]);
   for (const L of C.LEVELS) if (L.n <= Math.max(...meta.camp) || (L.n === S.camp && S.wave > 0)) for (const id of L.foes.concat(L.boss || [])) mark(C.FID[id]);
@@ -8701,13 +8745,13 @@ function hud() {
   else { w = 'Vague ' + S.wave; st = C.won(S) ? 'Victoire' : fallen(); }
   if (on && !S.endless) w += ' / ' + C.lastOf(S);
   T('hWave', w); T('hStatus', st);
-  T('hLives', on || S.phase === 'over' ? String(Math.max(0, Math.ceil(S.lives))) : String(C.LIVES0 + mm.lives));
-  T('hGold', seat && S.phase !== 'port' ? gold(seat.gold) : gold(mm.start));
+  T('hLives', on || S.phase === 'over' ? S.sand ? '∞' : String(Math.max(0, Math.ceil(S.lives))) : String(C.LIVES0 + mm.lives));
+  T('hGold', S.sand ? '∞' : seat && S.phase !== 'port' ? gold(seat.gold) : gold(mm.start));
   T('hPearls', gold(meta.pearls)); T('hStars', gold(meta.stars)); show('hStarsBox', meta.stars > 0);
   const bn = $('bNext');
   T('bNext', S.phase === 'prep' ? 'Lancer la vague ' + (S.wave + 1) : S.phase === 'wave' ? (early ? 'Appeler la vague ' + (S.wave + 1) : 'Vague en cours') : S.phase === 'over' ? (nextUp() ? 'Niveau suivant' : 'Rejouer') : 'Lancer la vague 1');
   bn.disabled = si < 0 || wait || (S.phase === 'wave' && !early);
-  T('bSpeed', '×' + S.speed);
+  T('bSpeed', '×' + S.speed); paintSand();
   $('bSpeed').disabled = si < 0;
   show('over', S.phase === 'over'); show('sync', wait);
   $('bAgain').disabled = si < 0 || wait;
@@ -8719,8 +8763,9 @@ function hud() {
   if (S.phase === 'over') {
     const got = meta.run.id === S.run ? meta.run.got : 0;
     const win = C.won(S); T('oHead', win ? 'Victoire !' : fallen()); T('bAgain', nextUp() ? 'Niveau suivant' : 'Rejouer'); show('bCamp', S.camp > 0);
-    const L = S.camp ? C.LEVELS[S.camp - 1] : null, runes = gold(got) + (got > 1 ? ' runes gagnées' : ' rune gagnée');
-    if (L) T('oText', 'Niveau ' + L.n + ', ' + L.name + '. ' + (win ? (L.won ? L.won + ' ' : '') + runes + (track.prize === S.run ? ', plus ' + L.prize + ' pour ta première victoire ici' : '') + '.' : S.cleared + (S.cleared > 1 ? ' vagues repoussées' : ' vague repoussée') + ' sur ' + L.waves + ' · ' + runes + '.' + (S.hard ? ' Un seul est passé, et c’est fini.' : ' Dépense tes runes dans les améliorations, puis rejoue.')) + bestMate());
+    const L = S.camp && !S.sand ? C.LEVELS[S.camp - 1] : null, runes = gold(got) + (got > 1 ? ' runes gagnées' : ' rune gagnée');
+    if (S.sand) { T('oHead', 'Bac à sable refermé'); T('oText', 'Rien de gagné, rien de perdu.'); }
+    else if (L) T('oText', 'Niveau ' + L.n + ', ' + L.name + '. ' + (win ? (L.won ? L.won + ' ' : '') + runes + (track.prize === S.run ? ', plus ' + L.prize + ' pour ta première victoire ici' : '') + '.' : S.cleared + (S.cleared > 1 ? ' vagues repoussées' : ' vague repoussée') + ' sur ' + L.waves + ' · ' + runes + '.' + (S.hard ? ' Un seul est passé, et c’est fini.' : ' Dépense tes runes dans les améliorations, puis rejoue.')) + bestMate());
     else T('oText', (win ? 'L’hydre est vaincue, la Flamme brûle toujours. ' : '') + (S.cleared ? S.cleared + (S.cleared > 1 ? ' vagues repoussées' : ' vague repoussée') : 'Aucune vague repoussée') + ' · ' + gold(got) + (got > 1 ? ' runes gagnées' : ' rune gagnée') + (S.endless ? ' · record sans fin : ' + meta.endless : '') + '.' + bestMate() + (win ? ' Pour aller plus loin, essaie le mode Sans fin.' : ' Dépense tes runes dans les améliorations, puis rejoue.'));
   }
   const m = seat ? seat.m : mm;
@@ -8740,10 +8785,10 @@ function hud() {
     T('iStats', TT.aura ? '+' + pct(t.aur) + ' % de dégâts pour les tours à portée (' + Math.round(t.rng) + ').'
       : 'Dégâts ' + gold(t.dm * (1 + t.buf)) + ' · ' + num((C.TPS / t.per).toFixed(1)) + ' tir/s · portée ' + Math.round(t.rng) + (t.slw ? ' · ralentit de ' + pct(t.slw) + ' %' : '') + (t.spl && !t.slw ? ' · en zone' : '')
         + (TT.dot ? ' · brûle ' + num(TT.dot[1]) + ' s' : '') + (TT.chain ? ' · ricoche ' + TT.chain[0] + ' fois' : '') + (TT.multi ? ' · ' + TT.multi + ' cibles' : '') + (TT.pierce ? ' · perce les armures' : '') + (t.buf ? ' · sanctuaire +' + pct(t.buf) + ' %' : '') + '.');
-    T('iNote', !mine ? 'Tour de ' + (own ? own.name : 'ton coéquipier') + '.' : t.b ? 'Ton bâtisseur arrive.' : ui.fuse ? 'Clique sur sa jumelle, cerclée d\'or.' : t.l >= om.maxLvl ? 'Niveau maximum. Maître fusionneur, dans les améliorations, repousse la limite.' : t.l >= C.GOLD_MAX ? 'Au-delà du niveau 3, il faut la fusionner avec une tour identique.' : '');
+    T('iNote', !mine ? 'Tour de ' + (own ? own.name : 'ton coéquipier') + '.' : t.b ? 'Ton bâtisseur arrive.' : ui.fuse ? 'Clique sur sa jumelle, cerclée d\'or.' : t.l >= om.maxLvl ? 'Niveau maximum. Maître fusionneur, dans les améliorations, repousse la limite.' : t.l >= upMax() ? 'Au-delà du niveau 3, il faut la fusionner avec une tour identique.' : '');
     if (mine) {
       const up = C.price(t.t, t.l, om);
-      show('bUp', !t.b && t.l < C.GOLD_MAX); T('bUp', 'Améliorer (U) ' + gold(up) + ' or'); $('bUp').disabled = !on || seat.gold < up;
+      show('bUp', !t.b && t.l < upMax()); T('bUp', 'Améliorer (U)' + (S.sand ? '' : ' ' + gold(up) + ' or')); $('bUp').disabled = !on || seat.gold < up;
       show('bFuse', !t.b); T('bFuse', ui.fuse ? 'Annuler la fusion' : 'Fusionner (F) · ' + gold(C.fee(t.t, t.l, om))); $('bFuse').disabled = !on || (!ui.fuse && !hasTwin(t.p));
       T('bSell', (t.b ? 'Annuler (X) +' : 'Vendre (X) +') + gold(C.worth(t) * om.cost * (t.b ? 1 : om.refund)) + ' or'); $('bSell').disabled = !on;
       show('bTgt', !TT.aura && !t.b); T('bTgt', 'Cible (T) : ' + ['la première', 'la dernière', 'la plus solide'][t.g]);
@@ -8788,7 +8833,7 @@ function playing() {
   return need(live(), 'La partie est finie : clique sur « Rejouer ».');
 }
 function doFuse(from, into) { const t = S.tmap[from], s = S.seats[mySeat()]; if (t && s && s.gold < C.fee(t.t, t.l, s.m)) { toast('Il faut ' + gold(C.fee(t.t, t.l, s.m)) + ' or pour cette fusion.'); return; } if (act({ o: 'f', a: from, b: into })) { ui.sel = into; ui.fuse = false; } }
-function doUp() { const t = S.tmap[ui.sel], seat = S.seats[mySeat()]; if (t && playing() && t.l < C.GOLD_MAX && need(seat.gold >= C.price(t.t, t.l, seat.m), "Pas assez d'or.")) act({ o: 'u', p: t.p }); }
+function doUp() { const t = S.tmap[ui.sel], seat = S.seats[mySeat()]; if (t && playing() && t.l < upMax() && need(seat.gold >= C.price(t.t, t.l, seat.m), "Pas assez d'or.")) act({ o: 'u', p: t.p }); }
 function doSell() { const t = S.tmap[ui.sel]; if (t && playing() && act({ o: 's', p: t.p })) { ui.sel = -1; ui.fuse = false; } }
 function doTgt() { const t = S.tmap[ui.sel]; if (t && t.s === mySeat()) act({ o: 'm', p: t.p, m: (t.g + 1) % 3 }); }
 function doFuseMode() { const t = S.tmap[ui.sel]; if (!t || !playing()) return; if (ui.fuse) ui.fuse = false; else if (need(hasTwin(t.p), 'Il lui faut une jumelle : même tour, même niveau.')) ui.fuse = true; dirty(); }
@@ -8796,7 +8841,7 @@ function doGift() { const t = S.tmap[ui.sel], to = ui.mate; if (t && to >= 0 && 
 function doGive(n) { const to = ui.mate; if (to >= 0 && playing() && act({ o: 'g', n, to })) send('note', { t: 'g', n, to }); }
 // a new run is the same as the last one unless told otherwise. l: the level of the campaign, 0 on the spiral; h: no mistake allowed
 const nextUp = () => S.camp > 0 && S.camp < C.LEVELS.length && C.won(S), fallen = () => !S.camp || C.LEVELS[S.camp - 1].r === 'plaine' ? 'La citadelle est tombée' : 'Le camp est tombé';
-const newRun = (endless = S.endless, l = S.camp, h = S.hard) => act({ l: l || 0, h: h ? 1 : 0, o: 'go', r: 1 + Math.floor(Math.random() * 2e9), a: opt.auto ? 1 : 0, e: endless ? 1 : 0 });
+const newRun = (endless = S.endless, l = S.camp, h = S.hard, b = S.sand) => act({ b: b ? 1 : 0, l: l || 0, h: h ? 1 : 0, o: 'go', r: 1 + Math.floor(Math.random() * 2e9), a: opt.auto && !b ? 1 : 0, e: endless ? 1 : 0 });
 // no harbour, no start button: whoever hosts is in a game as soon as the page is open, free to build before the first wave
 function autoStart() { if (net.role === 'host' && S.phase === 'port' && mySeat() >= 0) newRun(); }
 function doNext() {
@@ -8815,7 +8860,7 @@ function tap(p) {
   if (p >= 0 && S.tmap[p]) return;                          // towers were handled on the press
   if (p >= 0 && ui.tool >= 0) {
     const seat = S.seats[mySeat()];
-    if (playing() && need(!C.kept(p), S.camp && C.LEVELS[S.camp - 1].r !== 'plaine' ? 'Trop près du camp : il faut laisser la place aux tentes.' : 'Trop près de la citadelle : on ne bâtit pas contre ses murs.') && need(S.towers.length < C.TOWERS_MAX, C.TOWERS_MAX + ' tours : c\'est le maximum pour l\'alliance.') && need(seat.gold >= C.price(ui.tool, 1, seat.m), "Pas assez d'or.")) act({ o: 'b', p, t: ui.tool });
+    if (playing() && need(!C.kept(p), S.camp && C.LEVELS[S.camp - 1].r !== 'plaine' ? 'Trop près du camp : il faut laisser la place aux tentes.' : 'Trop près de la citadelle : on ne bâtit pas contre ses murs.') && need(S.towers.length < C.TOWERS_MAX, C.TOWERS_MAX + ' tours : c\'est le maximum pour l\'alliance.') && need(seat.gold >= C.price(ui.tool, 1, seat.m), "Pas assez d'or.")) act(S.sand ? { o: 'b', p, t: ui.tool, l: sand.lvl } : { o: 'b', p, t: ui.tool });
   } else if (ui.tool >= 0) toast('On ne bâtit pas ici : il faut une case libre, hors de la route.');
   else if (ui.touch && ui.sel < 0) sendMan(ui.px, ui.py);
   else { ui.sel = -1; ui.fuse = false; ui.man = true; }
@@ -8957,7 +9002,7 @@ let inMenu = false, dropped = '';
 const going = () => live() && !untouched() && mySeat() >= 0;
 function paintMenu() {
   const g = going(), mate = others()[0], guest = net.role === 'guest';
-  show('mGo', g); $('mGo').firstChild.textContent = guest ? 'Rejoindre la partie' : 'Continuer'; $('mGo').lastChild.textContent = g ? (S.endless ? 'Sans fin, vague ' : S.camp ? 'Niveau ' + S.camp + ', vague ' : 'Vague ') + Math.max(1, S.wave) + (S.endless ? '' : ' / ' + C.lastOf(S)) : '';
+  show('mGo', g); $('mGo').firstChild.textContent = guest ? 'Rejoindre la partie' : 'Continuer'; $('mGo').lastChild.textContent = g ? (S.sand ? 'Bac à sable, vague ' : S.endless ? 'Sans fin, vague ' : S.camp ? 'Niveau ' + S.camp + ', vague ' : 'Vague ') + Math.max(1, S.wave) + (S.endless ? '' : ' / ' + C.lastOf(S)) : '';
   show('mCamp', !!V.d3);
   show('mDrop', g && net.role === 'host');
   T('mNet', dropped && !g ? dropped : net.ro ? 'Tu peux regarder. Pour jouer, demande le rôle Éditeur sur cette page.' : mate ? 'En ligne avec ' + listing(others().map(o => C.cleanName(o.presence.nm))) + '.' : meta.endless ? 'Record sans fin : vague ' + meta.endless + '.' : DESK ? '' : 'Pour jouer à plusieurs, partage la page avec le rôle Éditeur.');
@@ -8980,7 +9025,7 @@ function newGame(endless = false) {                         // the one question 
 }
 function begin(auto) {
   $('dNew').close(); if ($('dRoom').open) $('dRoom').close(); setOpt('auto', auto);
-  if (live()) { act({ o: 'Q' }); trackRun(); } newRun(wantEndless, 0, false); closeMenu(true);
+  if (live()) { act({ o: 'Q' }); trackRun(); } newRun(wantEndless, 0, false, false); closeMenu(true);
 }
 // gives the run up for good: what it earned is kept, Continuer goes away
 $('mDrop').onclick = async () => {
@@ -8991,6 +9036,31 @@ $('nAuto').onclick = () => begin(true); $('nHand').onclick = () => begin(false);
 $('mGo').onclick = () => closeMenu(false); $('mNew').onclick = () => newGame(false); $('mEnd').onclick = () => newGame(true); $('mTree').onclick = openTree; $('mBook').onclick = openBook; $('mOpt').onclick = () => { paintOpt(); $('dOpt').showModal(); optGo(''); };
 $('mQuit').onclick = () => { saveRun(); if (net.role === 'host' && !others().length) S.paused = true; try { window.close(); } catch (e) {} T('mByeT', (going() ? 'Ta partie est enregistrée. ' : '') + 'Tu peux fermer la page.'); $('mMain').hidden = true; $('mBye').hidden = false; $('mBack').focus(); if (ac) ac.suspend(); };
 $('mBack').onclick = () => { $('mBye').hidden = true; $('mMain').hidden = false; wake(); paintMenu(); };
+// ---------- the sandbox: everything is allowed, nothing counts. A panel beside the map calls the raiders and sets the level of the towers
+const sand = { lvl: 1, n: 1, made: false }, upMax = () => S.sand ? C.TOP : C.GOLD_MAX;
+function paintSand() {
+  const on = S.sand && live() && mySeat() >= 0 && !inMenu; show('sand', on); if (!on) return;
+  if (!sand.made) {
+    sand.made = true; for (let l = 1; l <= C.TOP; l++) { const b = el('button', '', String(l)); b.title = 'Poser les tours au niveau ' + l; b.onclick = () => { sand.lvl = l; paintSand(); }; $('sLvl').append(b); }
+    for (const n of [1, 5, 20, 100]) { const b = el('button', '', '×' + n); b.onclick = () => { sand.n = n; paintSand(); }; $('sNum').append(b); }
+    C.FOES.forEach((F, t) => { const b = el('button', F.boss ? 'boss' : ''), c = document.createElement('canvas'); c.width = c.height = 88; paintFoe(c, t, pose(t)); b.title = cap1(F.one); b.setAttribute('aria-label', cap1(F.one)); b.append(c); b.onclick = () => { if (!act({ o: 'S', t, n: sand.n })) toast('Attends un peu : il en arrive déjà beaucoup.'); }; $('sFoes').append(b); });
+  }
+  [...$('sLvl').children].forEach((b, i) => b.classList.toggle('primary', i + 1 === sand.lvl)); [...$('sNum').children].forEach(b => b.classList.toggle('primary', b.textContent === '×' + sand.n));
+  const w = S.phase === 'prep' ? S.wave + 1 : S.wave; if (document.activeElement !== $('sWave') && +$('sWave').value !== w) $('sWave').value = w;
+}
+function goWave() { const w = Math.max(1, Math.min(200, Math.round(+$('sWave').value) || 1)); $('sWave').blur(); act({ o: 'W', w }); dirty(); }
+$('sGo').onclick = goWave; $('sWave').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); goWave(); } };
+$('sKill').onclick = () => act({ o: 'K', w: 0 }); $('sRaze').onclick = async () => { if (await ask('Effacer toutes les tours ?', 'Le terrain sera vide.', 'Effacer')) { ui.sel = -1; act({ o: 'K', w: 1 }); } };
+$('sFold').onclick = () => { const o = $('sand').classList.toggle('fold'); $('sFold').textContent = o ? 'Ouvrir' : 'Réduire'; $('sFold').setAttribute('aria-expanded', String(!o)); };
+async function openSand(l) {
+  if (going() && !await ask('Ouvrir le bac à sable ?', 'La partie en cours s’arrête' + (others().length ? ' pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.', 'Ouvrir')) return;
+  $('dSand').close(); if (live()) { act({ o: 'Q' }); trackRun(); } ui.sel = -1; newRun(true, l, false, true); closeMenu(true);
+}
+$('mSand').onclick = () => {
+  const box = $('sMaps'); if (!box.children.length) { const add = (into, l, name) => { const b = el('button', '', name); b.onclick = () => openSand(l); into.append(b); }, one = el('div', 'maps'); box.append(el('h3', '', 'Carte d’origine'), one); add(one, 0, 'La spirale');
+    if (V.d3) for (const r in C.REGIONS) { const g = el('div', 'maps'); box.append(el('h3', '', C.REGIONS[r].name), g); for (const L of C.LEVELS) if (L.r === r) add(g, L.n, L.n + '. ' + L.name); } }
+  $('dSand').showModal();
+};
 // ---------- the campaign: the whole road on one picture, a button on each level, and the sheet of the one picked
 const camp = { hard: false, at: 0, drawn: '' };
 function campPic() {                                    // the picture is painted again only when its size or the road already done changes
@@ -9021,7 +9091,7 @@ $('mCamp').onclick = openCamp; $('cpN').onclick = () => campMode(false); $('cpH'
 $('cpAuto').onchange = () => setOpt('auto', $('cpAuto').checked);
 $('cpPlay').onclick = async () => {
   if (going() && !await ask('Commencer ce niveau ?', 'La partie en cours s’arrête' + (others().length ? ' pour toute l’alliance' : '') + '. Les runes déjà gagnées restent acquises.', 'Commencer')) return;
-  $('dCamp').close(); if (live()) { act({ o: 'Q' }); trackRun(); } ui.sel = -1; newRun(false, camp.at, camp.hard); closeMenu(true);
+  $('dCamp').close(); if (live()) { act({ o: 'Q' }); trackRun(); } ui.sel = -1; newRun(false, camp.at, camp.hard, false); closeMenu(true);
 };
 $('cpLore').onclick = () => { const b = $('lText'); b.textContent = ''; for (const [h, t] of window.CML.story) { if (h) b.append(el('h3', '', h)); b.append(el('p', '', t)); } $('dLore').showModal(); };
 addEventListener('resize', () => { if ($('dCamp').open && camp.at) pickLevel(camp.at); });
@@ -9086,7 +9156,7 @@ function useOpt() {
   if (V.quality) V.quality(); resize(); if (snd) snd.set(loud()); document.documentElement.style.setProperty('--text', opt.text / 100); show('fps', opt.fps); for (const b of [$('bSnd'), $('mSnd')]) { b.setAttribute('aria-pressed', String(!opt.sound)); b.title = opt.sound ? 'Couper le son' : 'Remettre le son'; b.setAttribute('aria-label', b.title); }
   const r = document.documentElement; if (opt.theme !== 'auto') r.dataset.theme = opt.theme; else if (r.dataset.forced) { if (theme0) r.dataset.theme = theme0; else delete r.dataset.theme; } if (opt.theme !== 'auto') r.dataset.forced = '1'; else delete r.dataset.forced; theme();
 }
-function saveRun() { if (net.role !== 'host') return; local.set('colimacon.run', going() ? JSON.stringify({ t: Date.now(), pid: me.pid, s: C.encode(S, true) }) : ''); }
+function saveRun() { if (net.role !== 'host') return; local.set('colimacon.run', going() && !S.sand ? JSON.stringify({ t: Date.now(), pid: me.pid, s: C.encode(S, true) }) : ''); }
 addEventListener('pagehide', saveRun);
 // a game, not a document: no page menu under the right button, nothing to drag away
 for (const k of ['contextmenu', 'dragstart']) document.addEventListener(k, e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
@@ -9140,7 +9210,7 @@ function boot(saved) {
   const N = kept && kept.ph >= 1 && kept.ph <= 2 ? C.decode(kept, null) : null;
   const mine = N && N.seats.find(s => s && s.pid === was);
   if (mine) { mine.pid = me.pid; S = N; S.paused = true; }          // shown behind the menu; Continuer sets it going again
-  C.useLevel(S.camp, S.hard); syncSeats(0); autoStart();
+  C.useLevel(S.camp, S.hard, S.sand); syncSeats(0); autoStart();
   buildPalette(); buildTree(); buildCrew(); buildOpt(); useOpt(); hud(); paintSave(); openMenu(); setTimeout(askName, DESK ? 60 : 2000);
   try {
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},33)'], { type: 'text/javascript' })));
