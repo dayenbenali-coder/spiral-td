@@ -670,21 +670,21 @@ const PI = Math.PI;
 
 // Nine towers from the start, three for each people, and three elites that are earned (see ELITES in core.js), never bought.
 const TOWERS = [
-  { id: 'garde', race: 'humains', name: 'Tour de garde', cost: 50, dmg: 10, rate: 1, range: 140, v: 430, desc: 'Archers polyvalents, une cible à la fois.' },
-  { id: 'bombarde', race: 'nains', name: 'Bombarde', cost: 90, dmg: 13, rate: 0.45, range: 195, v: 250, splash: 50, desc: 'Lente, mais explose en zone.' },
-  { id: 'givre', race: 'elfes', name: 'Cristal givré', cost: 60, dmg: 2, rate: 0.9, range: 115, v: 380, splash: 34, slow: 0.35, desc: 'Ralentit ce qui passe.' },
-  { id: 'sylve', race: 'elfes', name: 'Arc sylvestre', cost: 70, dmg: 4.2, rate: 4, range: 118, hitscan: true, desc: 'Tir très rapide, faible contre les armures.' },
-  { id: 'baliste', race: 'humains', name: 'Baliste', cost: 140, dmg: 62, rate: 0.33, range: 255, v: 720, pierce: true, desc: 'Très longue portée, perce les armures.' },
-  { id: 'sanctuaire', race: 'humains', name: 'Sanctuaire', cost: 120, range: 125, aura: 0.15, desc: 'Renforce les tours voisines.' },
+  { id: 'garde', race: 'humains', name: 'Tour de garde', cost: 50, dmg: 11, rate: 1, range: 140, v: 430, desc: 'Archers polyvalents, une cible à la fois.' },
+  { id: 'bombarde', race: 'nains', name: 'Bombarde', cost: 90, dmg: 17, rate: 0.45, range: 195, v: 250, splash: 55, desc: 'Lente, mais explose en zone.' },
+  { id: 'givre', race: 'elfes', name: 'Cristal givré', cost: 60, dmg: 3, rate: 1, range: 130, v: 380, splash: 58, slow: 0.35, desc: 'Ralentit ce qui passe.' },
+  { id: 'sylve', race: 'elfes', name: 'Arc sylvestre', cost: 70, dmg: 4.6, rate: 4, range: 125, hitscan: true, desc: 'Tir très rapide, faible contre les armures.' },
+  { id: 'baliste', race: 'humains', name: 'Baliste', cost: 130, dmg: 50, rate: 0.33, range: 245, v: 720, pierce: true, desc: 'Très longue portée, perce les armures.' },
+  { id: 'sanctuaire', race: 'humains', name: 'Sanctuaire', cost: 110, range: 140, aura: 0.18, desc: 'Renforce les tours voisines.' },
   // fire that outlasts the shot and gets under armour, but one raider only burns once: spread them along the road
-  { id: 'forge', race: 'nains', name: 'Forge', cost: 85, dmg: 8, rate: 0.7, range: 125, v: 320, dot: [0.5, 6], pierce: true, desc: 'Feu qui dure et ronge les armures. Ne se cumule pas.' },
+  { id: 'forge', race: 'nains', name: 'Forge', cost: 85, dmg: 12, rate: 0.7, range: 130, v: 320, dot: [0.5, 6], pierce: true, desc: 'Feu qui dure et ronge les armures. Ne se cumule pas.' },
   // one bolt for a whole file, each bounce weaker: poor against a lone raider
-  { id: 'foudre', race: 'elfes', name: 'Flèche-foudre', cost: 100, dmg: 14, rate: 0.6, range: 150, v: 480, chain: [4, 0.75], desc: 'Ricoche d’ennemi en ennemi, plus faible à chaque rebond.' },
+  { id: 'foudre', race: 'elfes', name: 'Flèche-foudre', cost: 100, dmg: 16, rate: 0.6, range: 150, v: 480, chain: [4, 0.75], desc: 'Ricoche d’ennemi en ennemi, plus faible à chaque rebond.' },
   { id: 'orgue', race: 'nains', name: 'Orgue à fusées', cost: 120, dmg: 18, rate: 0.5, range: 190, v: 260, multi: 3, desc: 'Trois cibles à la fois, de loin. Lent à recharger.' },
-  // the elites: about twice the worth of the others for their price
-  { id: 'archimage', race: 'humains', elite: 'e1', name: 'Archimage', cost: 320, dmg: 95, rate: 0.6, range: 190, v: 420, splash: 72, pierce: true, desc: 'Élite. Orbes qui explosent et percent les armures.' },
-  { id: 'titan', race: 'nains', elite: 'e2', name: 'Titan runique', cost: 380, dmg: 400, rate: 0.36, range: 170, v: 620, pierce: true, desc: 'Élite. Un seul coup, dévastateur contre les boss.' },
-  { id: 'arbre', race: 'elfes', elite: 'e3', name: 'Arbre-monde', cost: 340, dmg: 27, rate: 1.1, range: 180, v: 520, chain: [6, 0.88], slow: 0.3, desc: 'Élite. Sève vive qui ricoche et ralentit la file.' },
+  // the elites: clearly the best for their price, yet none wins alone (measured with tests/balance.js)
+  { id: 'archimage', race: 'humains', elite: 'e1', name: 'Archimage', cost: 320, dmg: 66, rate: 0.6, range: 190, v: 420, splash: 66, pierce: true, desc: 'Élite. Orbes qui explosent et percent les armures.' },
+  { id: 'titan', race: 'nains', elite: 'e2', name: 'Titan runique', cost: 380, dmg: 290, rate: 0.36, range: 170, v: 620, pierce: true, desc: 'Élite. Un seul coup, dévastateur contre les boss.' },
+  { id: 'arbre', race: 'elfes', elite: 'e3', name: 'Arbre-monde', cost: 340, dmg: 33, rate: 1.1, range: 180, v: 520, chain: [6, 0.88], slow: 0.3, desc: 'Élite. Sève vive qui ricoche et ralentit la file.' },
 ];
 
 // ---------- drawing (flat view only: the 3D view has its own models)
@@ -772,24 +772,22 @@ const FOES = [
 // ---------- waves of the spiral
 // Nobody changes strength from one wave to the next: a goblin is the same goblin all along. What a raider is worth is set by the wave that
 // first brings it (`since`), and the waves grow because others join: weak kinds come in numbers, then give way to new ones.
-// base(n): the health a plain raider of wave n should have, 1 at the first; the same curve as hpBase in core.js, where the real figures are made.
-const LASTNEW = 60, base = n => Math.pow(1.24, n - 1) * (1 + 0.05 * (n - 1)), KIDS = new Set(['grouillot', 'diablotin', 'araigneau']);
+// base(n): the health a plain raider of wave n should have, 1 at the first; hpBase in core.js reads the same curve. It climbs fast while towers are cheap to raise,
+// then more gently from wave BEND on: otherwise nobody would ever see the last waves.
+const LASTNEW = 60, BEND = 24, climb = (n, a, b) => Math.pow(a, Math.min(n, BEND) - 1) * Math.pow(b, Math.max(0, Math.min(n, LASTNEW) - BEND)) * Math.pow(1.2, Math.max(0, n - LASTNEW)), base = n => climb(n, 1.24, 1.15) * (1 + 0.05 * (n - 1)), KIDS = new Set(['grouillot', 'diablotin', 'araigneau']);
 const BY = {}; for (const f of FOES) BY[f.id] = f;
-const own = f => base(f.since) * f.hp, WT = {}, HEADS = {};
-for (const f of FOES) { const q = f.split ? f.split[1] : 0; WT[f.id] = own(f) + (q ? q * own(BY[f.split[0]]) : 0); HEADS[f.id] = 1 + q; }
+const own = f => base(f.since) * f.hp, HEADS = {};
+for (const f of FOES) { HEADS[f.id] = 1 + (f.split ? f.split[1] : 0); }
+// what one of them weighs in a wave: its health, and more if it runs, shrugs off the frost or the light shots
+const threat = f => Math.pow(f.sp / 56, 0.5) * (f.noslow ? 1.12 : 1) * (1 + 0.12 * (f.armor || 0));
+const LOAD = {}; for (const f of FOES) LOAD[f.id] = own(f) * threat(f) + (f.split ? f.split[1] * own(BY[f.split[0]]) * threat(BY[f.split[0]]) : 0);
 const gapOf = f => Math.max(0.24, Math.min(2.6, 0.3 + 0.36 * f.hp));
-// how much health wave n brings, counted in plain raiders of its own strength: the curve the game was tuned on, a loop of ten waves
-function ref(n) {
-  const k = n % 10, tier = Math.floor(n / 10), m = Math.min(18, Math.floor(n / 3));
-  switch (k) {
-    case 0: return 10 + 2 * tier; case 1: return 9 + m; case 2: return 0.55 * (8 + m); case 3: return 8 + m + 0.55 * (4 + m); case 4: return 2.66 * (6 + m);
-    case 5: return 2.3 * (6 + m); case 6: return 1.25 * (8 + m); case 7: return 1.55 * (7 + m); case 8: return 2.66 * (5 + m) + 2.3 * (4 + m); default: return 6.5 * (2 + tier + Math.floor(n / 15)) + 6 + m;
-  }
-}
+// how much health wave n brings, counted in plain raiders of its own strength. It climbs wave after wave without a wall: a breather after each boss, two rushes, then a hard pair before the next boss
+const TEX = [0.62, 0.88, 0.86, 0.96, 1.04, 1.08, 1, 0.92, 1.08, 1.1], ref = n => (9 + 0.85 * (Math.min(n, 54) - 1)) * (n < 4 ? 1 : TEX[n % 10]);
 let last = null;
 function plan(n) {
   n = n >= 1 ? Math.floor(n) : 1; if (last && last.n === n) return last;
-  const at = Math.min(n, LASTNEW), k = n % 10, unit = id => WT[id] / base(at), one = id => own(BY[id]) / base(at);      // past the last newcomer everybody grows together
+  const at = Math.min(n, LASTNEW), k = n % 10, unit = id => LOAD[id] / base(at), one = id => own(BY[id]) / base(at);      // past the last newcomer everybody grows together
   const pool = FOES.filter(f => f.since <= at && !KIDS.has(f.id) && one(f.id) > 0.085).sort((a, b) => b.since - a.since).map(f => f.id), small = FOES.filter(f => f.since <= at && KIDS.has(f.id) && one(f.id) > 0.03).map(f => f.id).pop();
   const h = Math.imul(n, 0x9E3779B1) >>> 24, fresh = BY[pool[0]].since, rank = i => pool[i % pool.length], picks = [], add = (id, share) => { if (id && !picks.some(p => p[0] === id)) picks.push([id, share]); };
   if (fresh === n) { add(rank(0), 0.62); if (k) add(rank(1), 0.38); }                                          // a newcomer leads the wave that brings it
@@ -825,7 +823,7 @@ function drawFoe(c, P, e, t) {
   c.strokeStyle = '#2b2622'; c.lineWidth = Math.max(1.6, r * 0.14); if (F.id !== 'spectre') line(c, r * 0.1, r * 0.8, r * 1.05, r * 0.8);
 }
 
-return { FOES, LASTNEW, waveParts, waveName, drawFoe, plan };
+return { FOES, LASTNEW, climb, base, ref, waveParts, waveName, drawFoe, plan };
 })();
 </script>
 <script>
@@ -844,11 +842,11 @@ const BOSSES = [
     since: 20, title: 'Dame Cendre', desc: 'Sème ses spectres en chemin et se rit du givre.', fem: true },
   { id: 'ardent', one: 'démon ardent', many: 'démons ardents', hp: 20, sp: 34, gold: 16, leak: 4, r: 25, boss: true, sprint: [0.5, 1.7],
     since: 30, title: 'Le Porte-Braise', desc: 'À mi-vie il s\'embrase et fonce droit sur la citadelle.' },
-  { id: 'golem', one: 'golem d\'obsidienne', many: 'golems d\'obsidienne', hp: 36, sp: 28, gold: 27, leak: 7, r: 30, boss: true, tough: 0.02, noslow: true,
+  { id: 'golem', one: 'golem d\'obsidienne', many: 'golems d\'obsidienne', hp: 20, sp: 28, gold: 16, leak: 7, r: 30, boss: true, tough: 0.02, noslow: true,
     since: 40, title: 'Le Vieux Bloc', desc: 'Amortit les gros coups, insensible au givre.' },
-  { id: 'necromant', one: 'nécromancien', many: 'nécromanciens', hp: 55, sp: 26, gold: 42, leak: 8, r: 34, boss: true, mend: [150, 0.05],
+  { id: 'necromant', one: 'nécromancien', many: 'nécromanciens', hp: 36, sp: 26, gold: 28, leak: 8, r: 34, boss: true, mend: [150, 0.03],
     since: 50, title: 'Le Sans-Tombe', desc: 'Sa magie soigne les troupes alentour.' },
-  { id: 'hydre', one: 'hydre infernale', many: 'hydres infernales', hp: 50, sp: 26, gold: 44, leak: 8, r: 40, boss: true, regen: 0.006,
+  { id: 'hydre', one: 'hydre infernale', many: 'hydres infernales', hp: 42, sp: 26, gold: 33, leak: 8, r: 40, boss: true, regen: 0.004,
     since: 60, title: 'Mille-Gueules', desc: 'Chaque tête tranchée repousse : frappez d\'un seul élan.', fem: true },
 ];
 
@@ -1119,11 +1117,11 @@ const LEVELS = [
 // ---------- how hard: a level walks through the endless game's own curve, faster and further as the campaign goes on.
 // v(w): the endless wave that wave w of this level is worth. Its gold follows, so that what one can build keeps pace with what comes.
 // GRIT: how much tougher the raiders of each level are than their wave alone would make them, and GIANT, the same for its boss. No formula: each map was
-// tuned with tests/campaign.js, a hundred automatic players from beginner to careful, so that about all win level 5 at once, half of them level 29, and few the last one.
-const GRIT = [1, 1, 1, 1, 1.6, 2.1, 2.3, 2.9, 2.4, 3.6, 4.5, 2.3, 6.6, 5, 6.5, 5, 5, 6.7, 4.9, 4.4, 7.5, 6.3, 6.8, 8.5, 6.8, 4.4, 5.9, 7, 7, 4.7];
+// set by tests/tune.js with players from beginner to good: what is left of the lives goes down evenly from one level to the next, and few hold the last one at the first try.
+const GRIT = [1, 1.4, 1.5, 1.7, 2.4, 2.7, 2.8, 5.1, 2.6, 2.5, 5.3, 1.9, 8.2, 5.3, 7.1, 4.8, 5, 6.4, 5.6, 3.2, 5.6, 5.1, 5.8, 7.7, 5.8, 5, 6.7, 6.4, 7.1, 5.8];
 const GIANT = [15, 15, 15, 16, 15, 15, 15, 15, 15, 34, 15, 38, 15, 15, 14, 15, 22, 15, 15, 15, 27, 15, 27, 15, 23, 15, 15, 23, 7, 17];
-// with a single life some maps were walls: there, and only in that mode, everything that walks is this much weaker
-const MERCY = { 20: 0.75, 24: 0.75, 25: 0.85, 28: 0.6, 29: 0.75, 30: 0.75 };
+// with a single life most maps would be walls: there, and only in that mode, everything that walks is this much weaker (HARD=1 node tests/tune.js)
+const MERCY = { 3: 0.7, 5: 0.85, 6: 0.85, 7: 0.85, 8: 0.9, 9: 0.9, 10: 0.64, 11: 0.72, 12: 0.64, 14: 0.7, 15: 0.68, 16: 0.68, 17: 0.96, 18: 0.73, 19: 0.78, 20: 0.5, 21: 0.73, 22: 0.9, 23: 0.8, 24: 0.56, 25: 0.73, 26: 0.96, 27: 0.64, 28: 0.47, 29: 0.66, 30: 0.56 };
 LEVELS.forEach((L, i) => {
   const t = i / (LEVELS.length - 1); L.n = i + 1;
   L.waves = 7 + Math.round(14 * t); L.top = 7 + 17 * Math.pow(t, 0.9); if (L.last) { L.waves = 24; L.top = 27; } L.step = (L.top - 1) / (L.waves - 1);
@@ -1898,10 +1896,10 @@ FOES.forEach((f, i) => { FID[f.id] = i; });
 const SPLIT = FOES.map(f => f.split && FID[f.split[0]] != null ? [FID[f.split[0]], f.split[1]] : null);
 const BROOD = FOES.map(f => f.brood && FID[f.brood[0]] != null ? [FID[f.brood[0]], Math.max(TPS, Math.round(f.brood[1] * TPS / TS)), f.brood[2]] : null);
 
-const BAL = { hp0: 20, hpG: 1.24, hpL: 0.05, gold0: 4, goldL: 0.09, armor0: 1.6, armorG: 1.14 };   // difficulty curve, tuned with tests/tune.js
-const hpBase = n => BAL.hp0 * Math.pow(BAL.hpG, n - 1) * (1 + BAL.hpL * (n - 1));
+const BAL = { hp0: 20, gold0: 4, goldL: 0.09, armor0: 1.6, armorG: [1.14, 1.1] };   // the rest of the curve is in foes.js (base); tuned with tests/balance.js
+const hpBase = n => BAL.hp0 * CMF.base(n);
 const goldBase = n => BAL.gold0 * (1 + BAL.goldL * (n - 1));
-const armorBase = n => BAL.armor0 * Math.pow(BAL.armorG, n - 1);
+const armorBase = n => BAL.armor0 * CMF.climb(n, ...BAL.armorG);
 // the same, for wave w of whatever is being played
 // On the spiral everyone has one strength, for good: pvOf, that of the wave that first brings it. Only past the last newcomer (wave 60) do they all grow together.
 // Those of the campaign, when they are called into the sandbox, have what they have the first time one meets them.
@@ -2234,7 +2232,7 @@ function step(S, auth) {
     if (t.cd > 0) continue;
     pick(S, t, T, T.multi || 1, _t);
     if (!_t.length) { t.cd = 0; continue; }
-    t.cd += t.per; t.ang = Math.atan2(_t[0].y - t.y, _t[0].x - t.x); t.kick = 1;
+    t.sh = S.tick; t.cd += t.per; t.ang = Math.atan2(_t[0].y - t.y, _t[0].x - t.x); t.kick = 1;
     const m = (S.seats[t.s] || NOSEAT).m;
     for (const e of _t) {
       let dmg = t.dm * (1 + t.buf), crit = 0;
@@ -2314,7 +2312,7 @@ function applyCmd(S, si, c) {
       if (!live || !int(c.p, 0, PLOTS.length - 1) || !int(c.t, 0, TOWERS.length - 1) || S.tmap[c.p] || kept(c.p) || !me.m.unlock[c.t] || S.towers.length >= TOWERS_MAX) return false;
       cost = price(c.t, 1, me.m);
       if (me.gold < cost) return false;
-      me.gold -= cost; S.towers.push({ p: c.p, t: c.t, l: 1, s: si, cd: 0, g: 0, ang: -Math.PI / 2, kick: 0, b: S.sand ? 0 : SITE }); if (S.sand && int(c.l, 1, TOP)) S.towers[S.towers.length - 1].l = c.l;          // a site, until the builder gets there
+      me.gold -= cost; S.towers.push({ p: c.p, t: c.t, l: 1, s: si, cd: 0, g: 0, ang: -Math.PI / 2, kick: 0, b: S.sand ? 0 : SITE }); if (S.sand && int(c.l, 1, TOP)) S.towers[S.towers.length - 1].l = c.l; S.ev.push(['put', PLOTS[c.p].x, PLOTS[c.p].y, c.t]);          // a site, until the builder gets there
       break;
     case 'w':                                  // send the builder somewhere
       if (!live || !num(c.x, 0, W.WORLD) || !num(c.y, 0, W.WORLD)) return false;
@@ -2325,7 +2323,7 @@ function applyCmd(S, si, c) {
       if (!t || t.b || t.l >= (S.sand ? TOP : GOLD_MAX)) return false;
       cost = price(t.t, t.l, me.m);
       if (me.gold < cost) return false;
-      me.gold -= cost; t.l++;
+      me.gold -= cost; t.l++; S.ev.push(['up', t.x, t.y]);
       break;
     case 'f': {
       const a = live && c.a !== c.b && mine(c.a), b = a && mine(c.b);
@@ -2338,7 +2336,7 @@ function applyCmd(S, si, c) {
     case 's':
       t = live && mine(c.p);
       if (!t) return false;
-      me.gold += worth(t) * me.m.cost * (t.b ? 1 : me.m.refund); S.towers.splice(S.towers.indexOf(t), 1);
+      me.gold += worth(t) * me.m.cost * (t.b ? 1 : me.m.refund); S.towers.splice(S.towers.indexOf(t), 1); S.ev.push(['sold', t.x, t.y]);
       break;
     case 'g': {
       if (!live || !to || !int(c.n, 1, 1e9)) return false;
@@ -8333,49 +8331,85 @@ return api;
 };
 </script>
 <script>
-// ===== Every sound is made on the spot by the browser: no file to load, nothing borrowed. window.CMS(ctx) =====
+// ===== Music and sounds. They are made by art/audio (worked out by computer, no recording), one file each, sounds/a-<name>.js, fetched only when needed. window.CMS(ctx) plays them. =====
+// Until a file is there, or if it never comes, there is simply silence. The mix is made here: who may speak, how loud, and never too much at once.
+window.CMSND = (() => {
+  const got = {}, wait = {}, coming = new Set(), P = window.CMSNDPACK;      // CMSNDPACK: on claude.ai several sounds share a file, s-<pack>.js
+  return { got, drop(n) { delete got[n]; }, add(n, o) { got[n] = o; (wait[n] || []).forEach(w => w[0](o)); delete wait[n]; },
+    ask(n) { return got[n] ? Promise.resolve(got[n]) : new Promise((ok, no) => {
+      (wait[n] || (wait[n] = [])).push([ok, no]); const f = P ? 's-' + P[n] : 'a-' + n; if (coming.has(f)) return; coming.add(f);
+      const s = document.createElement('script'), over = () => { s.remove(); coming.delete(f); for (const k of Object.keys(wait)) if ((P ? 's-' + P[k] : 'a-' + k) === f) { wait[k].forEach(w => w[1](new Error('sound ' + k))); delete wait[k]; } };
+      s.src = (window.CMSNDAT || '') + f + '.js'; s.onload = s.onerror = over; document.head.append(s);
+    }); } };
+})();
+// which voice each kind of raider has
+window.CMVOICE = (() => {
+  const o = {}, F = { gob: 'gobelin grouillot diablotin nuee', bete: 'loup sanglier cerbere salamandre centaure', orc: 'orc berserker bouclier', geant: 'ogre troll cyclope geantgivre behemoth', spectre: 'spectre ombre hurleuse', mage: 'chamane tourmenteur', pierre: 'gargouille gardien', engin: 'chariot belier', insecte: 'araignee araigneau', aile: 'wyverne ptero', fer: 'sansvisage chevalier', dino: 'raptor tricera', alien: 'gris sonde gelee', robot: 'automate rouleur', maudit: 'maudit pleureuse' };
+  for (const k in F) for (const id of F[k].split(' ')) o[id] = k; return o;
+})();
 window.CMS = function (ctx) {
-const out = ctx.createDynamicsCompressor(), master = ctx.createGain(), fx = ctx.createGain(), mus = ctx.createGain(); fx.connect(master); mus.connect(master); master.connect(out); out.connect(ctx.destination);
-const hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); { const d = hiss.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; } }
-const env = (t, a, d, v, to) => { const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(to || fx); return g; };
-function tone(f, t, d, v, type, f2, to, a) { const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(env(t, a || 0.004, d, v, to)); o.start(t); o.stop(t + d + (a || 0) + 0.05); }
-function noise(t, d, v, kind, f, f2) { const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(); s.buffer = hiss; s.loop = true; q.type = kind; q.frequency.setValueAtTime(f, t); if (f2) q.frequency.exponentialRampToValueAtTime(f2, t + d); s.connect(q); q.connect(env(t, 0.003, d, v)); s.start(t, (t * 7.3) % 0.8); s.stop(t + d + 0.05); }
-function horn(f, t, d, v) { const q = ctx.createBiquadFilter(); q.type = 'lowpass'; q.frequency.setValueAtTime(300, t); q.frequency.linearRampToValueAtTime(1100, t + d * 0.4); q.connect(env(t, 0.12, d, v)); for (const k of [1, 1.006, 0.5]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * k; o.connect(q); o.start(t); o.stop(t + d + 0.3); } }
-const LIB = {
-  arrow: (t, v) => { noise(t, 0.05, 0.1 * v, 'highpass', 2600); tone(720, t, 0.06, 0.07 * v, 'triangle', 300); },
-  hit: (t, v) => { noise(t, 0.06, 0.12 * v, 'bandpass', 1300, 500); tone(210, t, 0.07, 0.1 * v, 'triangle', 90); },
-  boom: (t, v) => { noise(t, 0.34, 0.34 * v, 'lowpass', 900, 90); tone(120, t, 0.3, 0.4 * v, 'sine', 38); },
-  ice: (t, v) => { for (const [f, k] of [[1760, 0], [2349, 0.03], [2794, 0.06]]) tone(f, t + k, 0.22, 0.05 * v, 'sine'); },
-  zap: (t, v) => { tone(1500, t, 0.11, 0.05 * v, 'sawtooth', 240); noise(t, 0.08, 0.07 * v, 'highpass', 3200); },
-  slam: (t, v) => { noise(t, 0.4, 0.36 * v, 'lowpass', 700, 70); tone(90, t, 0.42, 0.5 * v, 'sine', 30); tone(420, t, 0.3, 0.08 * v, 'square', 210); },
-  die: (t, v) => { tone(190, t, 0.16, 0.11 * v, 'sawtooth', 70); noise(t, 0.1, 0.08 * v, 'lowpass', 900, 200); tone(1320, t + 0.05, 0.09, 0.035 * v, 'triangle'); },
-  boss: (t, v) => { horn(73, t, 1.1, 0.24 * v); noise(t, 0.9, 0.3 * v, 'lowpass', 500, 60); },
-  leak: (t, v) => { tone(196, t, 0.3, 0.24 * v, 'square', 155); tone(98, t + 0.16, 0.5, 0.3 * v, 'triangle', 73); },
-  wave: (t, v) => { horn(110, t, 0.7, 0.22 * v); horn(165, t + 0.45, 1, 0.22 * v); },
-  built: (t, v) => { for (let i = 0; i < 3; i++) { noise(t + i * 0.13, 0.05, 0.2 * v, 'bandpass', 1900, 900); tone(320, t + i * 0.13, 0.06, 0.12 * v, 'triangle', 200); } },
-  fuse: (t, v) => { [440, 587, 740, 880].forEach((f, i) => tone(f, t + i * 0.07, 0.34, 0.12 * v, 'triangle')); },
-  clear: (t, v) => { [392, 494, 587, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.5, 0.11 * v, 'triangle')); },
-  save: (t, v) => { tone(880, t, 0.14, 0.1 * v, 'triangle'); tone(1320, t + 0.09, 0.24, 0.1 * v, 'triangle'); },
-  over: (t, v) => { [294, 262, 220, 147].forEach((f, i) => horn(f, t + i * 0.42, 0.7, 0.16 * v)); },
-  click: (t, v) => { tone(520, t, 0.04, 0.08 * v, 'triangle', 380); },
-};
-const GAP = { arrow: 0.05, hit: 0.06, boom: 0.09, ice: 0.14, zap: 0.08, die: 0.05, slam: 0.12, leak: 0.2 }, last = {};
-function play(id, v) { const t = ctx.currentTime + 0.005; if (!LIB[id] || v < 0.03 || t - (last[id] || -9) < (GAP[id] || 0.02)) return; last[id] = t; LIB[id](t, v); }
-// the music: a slow lute over two held notes, written as it goes in the mode of D; a drum joins in while a wave is on the road
-const MODE = [146.8, 164.8, 174.6, 196, 220, 246.9, 261.6, 293.7, 329.6, 349.2, 392, 440], BASS = [73.4, 73.4, 98, 110, 87.3, 73.4, 98, 73.4], BEAT = 0.42; let at = 0, n = 0, note = 7, seed = 11;
-const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-function compose(until, war) {
-  if (at < ctx.currentTime) at = ctx.currentTime + 0.1;
-  for (; at < until; at += BEAT, n++) {
-    const b = n % 16;
-    if (b % 8 === 0) { const f = BASS[(n >> 3) % 8]; tone(f, at, BEAT * 9, 0.13, 'triangle', 0, mus, 0.5); tone(f * 1.498, at, BEAT * 9, 0.06, 'sine', 0, mus, 0.8); }
-    if (b % 4 === 0 || rnd() < 0.42) { note = Math.max(1, Math.min(11, note + Math.round((rnd() - 0.5) * 5))); if (b === 0) note = rnd() < 0.5 ? 4 : 7; tone(MODE[note], at, 1.1, 0.12, 'triangle', 0, mus); tone(MODE[note] * 2, at, 0.5, 0.03, 'sine', 0, mus); }
-    if (war && (b % 4 === 0 || b === 6 || b === 14)) tone(92, at, 0.22, b % 8 ? 0.16 : 0.26, 'sine', 44, mus);
-  }
+const un64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+// ---------- the desk: music, air and effects each have their slider; the crowd of effects is held down by a hand of its own, and the very last stage lets nothing through above full scale
+const guard = ctx.createWaveShaper(), squeeze = (t, r, k, a, l, to) => { const c = ctx.createDynamicsCompressor(); c.threshold.value = t; c.ratio.value = r; c.knee.value = k; c.attack.value = a; c.release.value = l; const full = t + (0 - t) / r, g = gain(Math.pow(10, 0.6 * full / 20), to); c.connect(g); return c; };      // the browser makes up for what it squeezes: g takes that back
+{ const n = 4096, c = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { const x = (i / n) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25)); } guard.curve = c; guard.connect(ctx.destination); }
+const out = squeeze(-9, 12, 6, 0.003, 0.18, guard), master = gain(0.8, out), mus = gain(1, master), air = gain(1, master), fx = gain(1, master), crowd = squeeze(-22, 5, 10, 0.004, 0.25, fx), lone = gain(1, fx), duck = gain(1, mus);
+// ---------- effects
+const bank = {}; let ready = false;
+window.CMSND.ask('fx').then(async o => { await Promise.all(Object.keys(o.pack).map(async k => { try { bank[k] = await ctx.decodeAudioData(un64(o.pack[k].b)); } catch (e) { /* this one stays silent */ } })); delete window.CMSND.got.fx; ready = true; }).catch(() => {});
+// each sort of sound: how many at once, how long before the same one again, how loud when many speak. ui and alarms go past the crowd
+const SORT = { t: [6, 0.09, 0.9], h: [4, 0.1, 0.8], c: [2, 0.4, 0.9], d: [4, 0.12, 0.85], b: [2, 1, 1], o: [8, 0.05, 1] }, busy = { t: [], h: [], c: [], d: [], b: [], o: [] }, last = {}; let heat = 0, heatAt = 0, plays = 0;
+function play(id, v = 1, pan = 0, rate = 0) {
+  const b = bank[id], now = ctx.currentTime; if (!b || v < 0.04) return false;
+  const s = id[1] === '-' ? id[0] : 'o', S = SORT[s], q = busy[s], key = s === 't' || s === 'd' || s === 'c' ? id.slice(0, id.lastIndexOf('-')) : id;
+  while (q.length && q[0] < now) q.shift(); if (q.length >= S[0] || now - (last[key] == null ? -9 : last[key]) < S[1]) return false; last[key] = now;
+  heat *= Math.exp(-(now - heatAt) / 0.7); heatAt = now; if (s !== 'o' && s !== 'b') { v *= S[2] / (1 + 0.07 * heat); heat += 1; }      // the more there are, the softer each
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.playbackRate.value = rate || (s === 'o' || s === 'b' ? 1 : 0.94 + 0.12 * Math.random()); g.gain.value = v; src.connect(g);
+  const to = s === 'o' || s === 'b' ? lone : crowd; if (ctx.createStereoPanner && Math.abs(pan) > 0.03) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); g.connect(p); p.connect(to); src.onended = () => p.disconnect(); } else { g.connect(to); src.onended = () => g.disconnect(); }
+  src.start(now); q.push(now + Math.min(b.duration, 0.5)); q.sort((x, y) => x - y); plays++;
+  if (s === 'b' || id === 'bosswave' || id === 'bossmort') { const t = duck.gain; t.cancelScheduledValues(now); t.setTargetAtTime(0.4, now, 0.08); t.setTargetAtTime(1, now + Math.min(3.2, b.duration * 0.8), 0.9); }      // the music steps back for a boss
+  return true;
 }
-const set = o => { const t = ctx.currentTime; master.gain.setTargetAtTime(o.master / 100, t, 0.03); fx.gain.setTargetAtTime(o.sfx / 100, t, 0.03); mus.gain.setTargetAtTime(o.music / 100 * 0.7, t, 0.03); };
-return { play, compose, set, ids: Object.keys(LIB) };
+const shot = (tower, lvl, v, pan) => play('t-' + tower + '-' + (lvl >= 5 ? 3 : lvl >= 3 ? 2 : 1), v, pan), land = (tower, v, pan) => play('h-' + tower + '-' + (1 + (Math.random() * 2 | 0)), v, pan), say = (kind, foe, v, pan) => window.CMVOICE[foe] ? play(kind + '-' + window.CMVOICE[foe] + '-' + (1 + (Math.random() * 3 | 0)), v, pan) : false;
+// ---------- loops. Each was cut out of a longer piece, so that it closes on itself without a seam
+const loops = {}, lost = {};      // lost: files that did not come, asked for again a minute later
+function load(n) { if (lost[n] > ctx.currentTime) return Promise.resolve(null); return loops[n] || (loops[n] = window.CMSND.ask(n).then(async o => { const b = await ctx.decodeAudioData(un64(o.b)); window.CMSND.drop(n); o.b = ''; return { b, o }; }).catch(() => { delete loops[n]; lost[n] = ctx.currentTime + 60; return null; })); }
+function spare(names) { for (const n of Object.keys(loops)) if (!names.has(n)) { delete loops[n]; } }      // a minute of music weighs: what is not about to play goes
+function start(x, to, when, off = 0) { const s = ctx.createBufferSource(), g = gain(0, to); s.buffer = x.b; if (x.o.l) { s.loop = true; s.loopStart = x.o.p; s.loopEnd = Math.min(x.b.duration, x.o.p + x.o.s); } s.connect(g); s.start(when, (x.o.p || 0) + off); return { s, g, at: when, x }; }
+const fade = (p, v, sec) => { const t = ctx.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(0.01, sec / 3)); }, end = (p, sec) => { fade(p.g.gain, 0, sec); try { p.s.stop(ctx.currentTime + sec * 2 + 0.1); } catch (e) { /* already over */ } p.s.onended = () => p.g.disconnect(); };
+// the music wanted: a name, and how much of the war layer (0 to 1) for the lands. Called again and again; it only acts on a change
+let now = { n: '', parts: [], war: -1 }, want = '', soon = [], tries = {};
+function music(n, war = 0) {
+  if (n !== want) { want = n; if (!n) { now.parts.forEach(p => end(p, 1.5)); now = { n: '', parts: [], war: -1 }; } }
+  if (n && n !== now.n && !(tries[n] > ctx.currentTime)) {
+    tries[n] = ctx.currentTime + 3; const names = n.startsWith('terre-') ? [n, 'guerre-' + n.slice(6)] : [n];
+    Promise.all(names.map(load)).then(l => { if (want !== n || now.n === n || !l[0]) return; const old = now.parts, t = ctx.currentTime + 0.06; now = { n, parts: l.filter(Boolean).map(x => start(x, duck, t)), war: -1 }; old.forEach(p => end(p, l[0].o.l ? 1.8 : 0.5)); fade(now.parts[0].g.gain, 1, old.length || !l[0].o.l ? 0.9 : 2.5); delete tries[n]; spare(new Set([...names, ...soon, ...airs])); });
+  }
+  if (now.parts[1] && Math.abs(war - now.war) > 0.04) { fade(now.parts[1].g.gain, war, war > now.war ? 1.6 : 5); fade(now.parts[0].g.gain, 1 - 0.12 * war, 2); now.war = war; }
+}
+function prepare(list) { soon = list; for (const n of list) { const names = n.startsWith('terre-') ? [n, 'guerre-' + n.slice(6)] : [n]; for (const k of names) load(k); } }
+let sky = { n: '', p: null }, airs = [], skyWant = '', skyTry = 0;
+function weather(n) {
+  if (n === sky.n) { skyWant = n; return; } if (!n) { skyWant = ''; if (sky.p) end(sky.p, 2); sky = { n: '', p: null }; return; }
+  if (n === skyWant && ctx.currentTime < skyTry) return; skyWant = n; skyTry = ctx.currentTime + 3; airs = ['air-' + n];
+  load('air-' + n).then(x => { if (!x || skyWant !== n || sky.n === n) return; if (sky.p) end(sky.p, 2.5); sky = { n, p: start(x, air, ctx.currentTime + 0.05, Math.random() * 20) }; fade(sky.p.g.gain, 1, 3); });
+}
+// the sliders go from 0 to 100; the ear counts in ratios, so does this
+const curve = v => Math.pow(Math.max(0, Math.min(100, +v || 0)) / 100, 1.6), set = o => { const t = ctx.currentTime; master.gain.setTargetAtTime(curve(o.master) * 1.6, t, 0.03); fx.gain.setTargetAtTime(curve(o.sfx) * 1.45, t, 0.03); mus.gain.setTargetAtTime(curve(o.music) * 1.5, t, 0.03); air.gain.setTargetAtTime(curve(o.air) * 1.7, t, 0.03); };
+return { play, shot, land, say, music, weather, prepare, set, get ready() { return ready; }, get state() { return { music: now.n, war: now.war, air: sky.n, plays, kept: Object.keys(loops) }; }, ids: () => Object.keys(bank) };
 };
+// what the music should be doing, seen from the rules alone: no screen and no sound here
+window.CMTUNE = (() => {
+  // the spiral changes colour with every boss beaten, so that a long evening never hears one tune alone
+  const WHEEL = ['spirale', 'plaine', 'neige', 'spirale', 'maudits', 'demons'], landOf = (C, S) => S.camp ? C.LEVELS[S.camp - 1].r : WHEEL[Math.floor((Math.max(1, S.wave) - 1) / 10) % WHEEL.length];
+  let hold = 0;
+  return { landOf, of(C, S, sec) {
+    const land = landOf(C, S); if (S.phase === 'over') return { land, tune: C.won(S) ? 'victoire' : 'defaite', war: 0 };
+    let boss = null, load = 0; for (const e of S.enemies) if (e.hp > 0) { const F = C.FOES[e.t]; load++; if (F.boss && (!boss || F.id === 'orgueth')) boss = F; }
+    if (boss) hold = sec + 3; else if (sec >= hold) hold = 0; const last = boss && boss.id === 'orgueth';
+    return { land, tune: boss || hold ? (last ? 'boss-orgueth' : 'boss-' + land) : 'terre-' + land, war: S.phase !== 'wave' ? 0 : Math.min(1, 0.62 + load / 110 + (S.lives < S.livesMax * 0.35 && !S.sand ? 0.25 : 0)) };
+  } };
+})();
 </script>
 <script>
 // ===== The page: saved progress, the crew's link, the screen around the map, controls. The map itself is drawn by view.js. =====
@@ -8388,8 +8422,8 @@ const box = k => ({ get(key) { try { return window[k].getItem(key); } catch (e) 
 const local = box('localStorage'), sess = box('sessionStorage');
 const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- options, kept on this device
-const small = Math.min(screen.width, screen.height) < 600, OPT0 = { quality: small ? 'low' : 'high', res: 100, cap: 0, fps: false, text: 100, theme: 'auto', shake: true, master: 80, sfx: 80, music: 40, mute: true, sound: true, auto: true, edge: true, pan: 100, wheel: 100 };
-const opt = Object.assign({}, OPT0); try { const o = JSON.parse(local.get('colimacon.opt.v1') || '{}'); for (const k in OPT0) if (typeof o[k] === typeof OPT0[k]) opt[k] = o[k]; if (!['low', 'mid', 'high'].includes(opt.quality)) opt.quality = OPT0.quality; opt.res = Math.max(50, Math.min(200, opt.res)) || 100; } catch (e) {}
+const small = Math.min(screen.width, screen.height) < 600, OPT0 = { quality: small ? 'low' : 'high', res: 100, cap: 0, fps: false, text: 100, theme: 'auto', shake: true, master: 80, sfx: 75, music: 65, air: 60, mute: true, sound: true, auto: true, edge: true, pan: 100, wheel: 100 };
+const opt = Object.assign({}, OPT0); try { const o = JSON.parse(local.get('colimacon.opt.v1') || '{}'); for (const k in OPT0) if (typeof o[k] === typeof OPT0[k]) opt[k] = o[k]; if (o.air == null) { if (o.music === 40) opt.music = OPT0.music; if (o.sfx === 80) opt.sfx = OPT0.sfx; } if (!['low', 'mid', 'high'].includes(opt.quality)) opt.quality = OPT0.quality; opt.res = Math.max(50, Math.min(200, opt.res)) || 100; } catch (e) {}
 const cache = {};
 const T = (id, s) => { if (cache[id] !== s) { cache[id] = s; $(id).textContent = s; } };
 const show = (id, on) => { const e = $(id); if (e.hidden === on) e.hidden = !on; };
@@ -8497,7 +8531,7 @@ const ui = { tool: -1, sel: -1, fuse: false, hover: -1, drag: null, px: 0, py: 0
 
 // ---------- several players: one page hosts the game, the others mirror it and send their orders.
 // Everything that talks to the platform (the room here, the account save above) stays in this file: the rules in core.js know nothing of it.
-const PROTO = 19;
+const PROTO = 20;
 const DESK = window.CMDESK || null;                                       // the downloaded game: friends meet in a room opened with a code (desktop/room.js)
 const net = { boss: false, room: null, tried: false, role: 'host', ro: false, peers: [], host: null, pending: [], seq: 0, synced: true, noHost: 0, dirty: false,
   lastEmit: 0, lastCmd: 0, lastHello: 0, lastK: -1, lastPres: '' };
@@ -8688,7 +8722,7 @@ function checkElites() {
 function buyNode(i) {
   const n = C.NODES[i], l = meta.lv[i], cost = C.nodeCost(i, l);
   if (l >= n.max || !C.nodeOpen(meta.lv, i) || meta.pearls < cost) return;
-  txn(m => { if (m.lv[i] !== l || m.pearls < cost) return; m.pearls -= cost; m.lv[i]++; });
+  txn(m => { if (m.lv[i] !== l || m.pearls < cost) return; m.pearls -= cost; m.lv[i]++; }); if (snd) snd.play('buy', 1);
 }
 async function prestige() {
   if (live() && S.wave > 0 && mySeat() >= 0) { toast('Termine ou abandonne la partie en cours avant de changer d’ère.'); return; }
@@ -8696,7 +8730,7 @@ async function prestige() {
   if (g < 1) return;
   if (!await ask('Commencer une nouvelle ère ?', 'Tu gagnes ' + g + (g > 1 ? ' étoiles' : ' étoile') + '. Tes runes et tes améliorations repartent de zéro, les tours d’élite restent.', 'Nouvelle ère')) return;
   txn(m => { const k = C.starsFor(m.cbest); if (k < 1) return; m.stars += k; m.prestiges++; m.pearls = 0; m.cbest = 0; m.lv = m.lv.map((v, i) => C.NODES[i].unlock != null ? v : 0); });
-  toast('Une nouvelle ère commence. Tu as ' + meta.stars + (meta.stars > 1 ? ' étoiles.' : ' étoile.'), 5000);
+  if (snd) snd.play('star', 1); toast('Une nouvelle ère commence. Tu as ' + meta.stars + (meta.stars > 1 ? ' étoiles.' : ' étoile.'), 5000);
 }
 
 
@@ -9168,20 +9202,38 @@ const loud = () => opt.sound ? opt : { ...opt, master: 0 };
 for (const b of [$('bSnd'), $('mSnd')]) b.onclick = () => { setOpt('sound', !opt.sound); b.blur(); };
 function wake() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); snd = window.CMS(ac); snd.set(loud()); } catch (e) { ac = snd = null; return; } } if (ac.state === 'suspended' && !(document.hidden && opt.mute)) ac.resume().catch(() => {}); }
 addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-document.addEventListener('click', e => { if (snd && e.target.closest && e.target.closest('button')) snd.play('click', 1); });
-const HITS = { garde: 'arrow', sylve: 'arrow', baliste: 'hit', bombarde: 'boom', orgue: 'boom', archimage: 'boom', givre: 'ice', forge: 'hit', foudre: 'zap', arbre: 'zap', titan: 'slam' };
-// how loud something is depends on how close the view is to it
-const near = (x, y) => { const s = V.size(), d = Math.hypot((x - V.cam.x) * V.cam.z / s[0], (y - V.cam.y) * V.cam.z / s[1]); return d < 0.6 ? 1 : Math.max(0, 1 - (d - 0.6) * 1.4); };
+document.addEventListener('click', e => { const b = snd && e.target.closest && e.target.closest('button'); if (b) snd.play(b.classList.contains('tw') ? 'pick' : 'click', 1); });
+for (const d of document.querySelectorAll('dialog')) { const was = d.showModal; d.showModal = function () { if (snd) snd.play('open', 1); return was.call(d); }; d.addEventListener('close', () => { if (snd) snd.play('close', 1); }); }
+if (DESK) setTimeout(wake, 300);      // the program may sing without waiting for a click
+// how loud something is depends on how close the view is to it, and it comes from the side where it happens
+const near = (x, y) => { const s = V.size(), d = Math.hypot((x - V.cam.x) * V.cam.z / s[0], (y - V.cam.y) * V.cam.z / s[1]), far = Math.min(1, 0.55 + 0.6 * V.cam.z); return d < 0.55 ? far : Math.max(0, 1 - (d - 0.55) * 1.6) * far; }, side = x => (x - V.cam.x) * V.cam.z / V.size()[0] * 1.3;
+let shots = -1, seenBoss = new Set(), cryAt = 0, humAt = 0, knockAt = 0;
 function heard(evs) {
-  if (!snd || inMenu || (opt.mute && document.hidden)) return;
+  if (!snd || ac.state !== 'running' || inMenu || (opt.mute && document.hidden)) return; const at = (id, x, y, v) => snd.play(id, near(x, y) * v, side(x));
   for (const e of evs) switch (e[0]) {
-    case 'ht': snd.play(HITS[C.TOWERS[e[4]] && C.TOWERS[e[4]].id] || 'hit', near(e[1], e[2]) * 0.8); break;
-    case 'tr': snd.play('arrow', near(e[1], e[2]) * 0.6); break; case 'ch': snd.play('zap', near(e[1], e[2]) * 0.7); break;
-    case 'bm': snd.play('boom', near(e[1], e[2]) * 0.8); break; case 'net': snd.play('ice', near(e[1], e[2]) * 0.8); break;
-    case 'die': snd.play(C.FOES[e[3]].boss ? 'boss' : 'die', C.FOES[e[3]].boss ? 1 : near(e[1], e[2]) * 0.8); break;
-    case 'built': case 'fuse': snd.play(e[0], near(e[1], e[2])); break; case 'save': snd.play('save', 0.8); break;
-    case 'leak': snd.play('leak', 1); break; case 'wave': snd.play('wave', 1); break; case 'clr': snd.play('clear', 1); break; case 'over': snd.play('over', 1); break; case 'won': snd.play('clear', 1); break;
+    case 'ht': snd.land(C.TOWERS[e[4]].id, near(e[1], e[2]), side(e[1])); break;
+    case 'bm': case 'net': snd.land(C.TOWERS[e[4]].id, near(e[1], e[2]), side(e[1])); break;
+    case 'ch': snd.land(C.TOWERS[e[5]].id, near(e[3], e[4]) * 0.6, side(e[3])); break;
+    case 'die': { const F = C.FOES[e[3]]; if (F.boss) { snd.play('bossmort', 1); } else snd.say('d', F.id, near(e[1], e[2]), side(e[1])); break; }
+    case 'put': if (C.TOWERS[e[3]].aura) at('t-sanctuaire-1', e[1], e[2], 1); at('place', e[1], e[2], 1); break; case 'up': at('upgrade', e[1], e[2], 1); break; case 'sold': at('sell', e[1], e[2], 1); break;
+    case 'built': case 'fuse': at(e[0], e[1], e[2], 1); break; case 'save': snd.play('save', 0.8); break; case 'mend': at('mend', e[1], e[2], 0.8); break; case 'join': snd.play('join', 1); break;
+    case 'leak': snd.play('leak', 1); break; case 'wave': snd.play(C.bossWave(S, e[1]) ? 'bosswave' : 'wave', 1); break; case 'clr': snd.play('clear', 1); break;
   }
+  // the towers that have just fired, each with its own voice
+  if (S.tick < shots) shots = -1; if (S.tick > shots) { const n = S.towers.length, k = n ? Math.random() * n | 0 : 0; for (let i = 0; i < n; i++) { const t = S.towers[(i + k) % n]; if (t.sh > shots) snd.shot(C.TOWERS[t.t].id, t.l, near(t.x, t.y), side(t.x)); } shots = S.tick; }
+}
+// ten times a second: the music and the air that go with what is on the screen, the cries on the road, the hammer
+let tuneNow = '';
+function listen() {
+  if (!snd || ac.state !== 'running') return; const now = ac.currentTime;
+  if (inMenu) { const t = $('dCamp').open && road3; snd.music(t ? 'route' : 'accueil'); snd.weather(t ? C.LEVELS[Math.max(0, Math.min(C.LEVELS.length - 1, Math.round(road3.at || 0)))].r : 'accueil'); tuneNow = ''; return; }
+  const q = window.CMTUNE.of(C, S, now), on = S.phase !== 'port' && mySeat() >= 0; snd.music(on ? q.tune : 'accueil', q.war); snd.weather(q.land);
+  if (!on) return; const next = C.bossWave(S, S.wave + 1) || (S.wave && C.bossWave(S, S.wave)) ? [S.camp === C.LEVELS.length && S.wave + 1 >= C.lastOf(S) ? 'boss-orgueth' : 'boss-' + q.land] : []; if (next.join() !== tuneNow) { tuneNow = next.join(); snd.prepare(next); }
+  const E = S.enemies; if (S.wave === 0 && !E.length) seenBoss.clear();
+  for (const e of E) { const F = C.FOES[e.t]; if (F.boss && e.hp > 0 && !seenBoss.has(S.run + '/' + e.id)) { seenBoss.add(S.run + '/' + e.id); snd.play('b-' + F.id, 1); } }
+  if (E.length && now > cryAt) { for (let k = 0; k < 4; k++) { const e = E[Math.random() * E.length | 0], F = C.FOES[e.t]; if (!F.boss && near(e.x, e.y) > 0.3) { snd.say('c', F.id, near(e.x, e.y), side(e.x)); break; } } cryAt = now + 0.7 + 1.8 * Math.random(); }
+  if (now > humAt) { const l = S.towers.filter(t => C.TOWERS[t.t].aura && !t.b && near(t.x, t.y) > 0.5); if (l.length) { const t = l[Math.random() * l.length | 0]; snd.shot('sanctuaire', t.l, near(t.x, t.y) * 0.6, side(t.x)); } humAt = now + 7 + 6 * Math.random(); }
+  const me = S.seats[mySeat()]; if (me && me.wd === 2 && now > knockAt) { snd.play('chantier', near(me.wx, me.wy), side(me.wx), 0.9 + 0.2 * Math.random()); knockAt = now + 0.34; }
 }
 
 // ---------- the main menu: what is on before, between and around the runs
@@ -9320,7 +9372,7 @@ if (DESK) {
 // ---------- the options sheet
 const SHEET = [
   ['Affichage', [['quality', 'Qualité', { low: 'Basse', mid: 'Moyenne', high: 'Haute' }], ['res', 'Résolution', { 50: '50 %', 75: '75 %', 100: '100 %', 125: '125 %', 150: '150 %' }], ['full', 'Plein écran'], ['cap', 'Images par seconde', { 0: 'Sans limite', 30: '30', 60: '60' }], ['fps', 'Afficher les images par seconde'], ['theme', 'Lumière', { auto: 'Automatique', light: 'Jour', dark: 'Nuit' }], ['text', 'Taille du texte', { 90: 'Petite', 100: 'Normale', 115: 'Grande', 130: 'Très grande' }], ['shake', 'Secousses de l’écran']]],
-  ['Son', [['master', 'Volume général', [0, 100]], ['sfx', 'Effets', [0, 100]], ['music', 'Musique', [0, 100]], ['mute', 'Silence quand le jeu est réduit', , 'Le son se coupe quand tu passes sur une autre fenêtre en plein écran ou que tu réduis le jeu.']]],
+  ['Son', [['master', 'Volume général', [0, 100]], ['music', 'Musique', [0, 100]], ['air', 'Ambiance', [0, 100], 'La mer, le vent, les bêtes : l’air de chaque région.'], ['sfx', 'Effets', [0, 100], 'Les tours, les monstres, les boutons.'], ['mute', 'Silence quand le jeu est réduit', , 'Le son se coupe quand tu passes sur une autre fenêtre en plein écran ou que tu réduis le jeu.']]],
   ['Jeu', [['edge', 'Faire défiler la carte avec la souris', , 'Quand la souris touche un bord de l’écran, la carte avance de ce côté.'], ['pan', 'Vitesse de ce défilement', [30, 200]], ['wheel', 'Vitesse du zoom', [30, 200]]]],
 ];
 const KEYSHEET = [['1 à 9', 'choisir une tour'], ['Clic gauche', 'bâtir, sélectionner'], ['Clic gauche maintenu', 'bouger la carte'], ['Clic droit', 'déplacer le bâtisseur'], ['Espace', 'revenir sur le bâtisseur'], ['N', 'vague suivante'], ['Tab', 'tableau des scores'], ['U, F, X', 'améliorer, fusionner, vendre'], ['T', 'changer de cible'], ['M, V', 'ma zone, toute la carte'], ['Molette', 'zoomer'], ['Échap', 'annuler, puis menu']];
@@ -9381,7 +9433,7 @@ function tick() {
   netTick(now);
   if (now - lastSave > 4000) { lastSave = now; saveRun(); }
   if (inMenu) paintMenu();
-  if (snd && ac.state === 'running') snd.compose(ac.currentTime + 0.9, live() && S.phase === 'wave' && !S.paused);
+  listen();
 }
 let lastFrame = performance.now(), lastHud = 0;
 let shown = 0, shownAt = 0;
