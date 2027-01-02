@@ -117,6 +117,7 @@ canvas.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .flag{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px var(--line)}
 
 .pill.big{border:2px solid var(--gold);font-size:20px;padding:10px 22px;top:18px}
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:20px;background:radial-gradient(ellipse at 50% 42%,#232748,#10131f 62%,#0a0c15);color:#f3ead4;transition:opacity .5s}#boot.gone{opacity:0;pointer-events:none}#boot b{font:600 clamp(48px,9vw,92px)/1 'Grenze Gotisch',serif;color:#f6e9cb;text-shadow:0 3px 18px #000}#boot div{width:min(340px,70vw);height:14px;border:2px solid #b07f36;border-radius:9px;background:#1c1a17;overflow:hidden}#boot i{display:block;height:100%;transform:scaleX(.04);transform-origin:left;background:linear-gradient(#f0bd5a,#b07f36);transition:transform .25s}#boot p{margin:0;opacity:.75;font-size:17px}
 #adm{position:fixed;z-index:60;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:5px 10px;border-radius:10px;border:1.5px solid #b07f36;background:rgba(12,14,26,.9);color:#f3ead4;font-size:14px;white-space:nowrap}#adm>*{flex:none}#adm b{color:#f0bd5a}#adm button{padding:4px 10px;min-height:0;font-size:14px;background:rgba(60,44,26,.9);border:1px solid #8a6330;border-radius:7px;color:#f3ead4}#adm i{font-style:normal;opacity:.75;min-width:82px;text-align:right}#adm span{min-width:54px;text-align:center}
 @media(max-width:820px){#adm{top:auto;bottom:8px;max-width:96vw;overflow-x:auto;padding:4px 7px;gap:4px;font-size:12px}#adm button{padding:4px 6px;font-size:12px}#adm i{min-width:0}#adm.run{bottom:auto;top:128px}}
 @media(max-height:500px) and (orientation:landscape){#adm{top:8px;bottom:auto;left:auto;right:118px;transform:none;gap:4px;padding:3px 7px;font-size:12px}#adm button{padding:3px 7px;font-size:12px}#adm i{min-width:66px}#adm span{min-width:44px}#adm.run{top:54px;right:270px}}
@@ -279,6 +280,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
 </style>
 </head>
 <body>
+<div id="boot" role="status"><b>Spiral TD</b><div><i></i></div><p>Chargement…</p></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-chest" viewBox="0 0 24 24"><path d="M12 21C5 16 2.5 12.500 2.500 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9.500 2.300C21.500 12.500 19 16 12 21z" fill="#d8402c"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.6 7.1L12 17.8l-6.4 3.6 1.6-7.1L1.8 9.4 9 8.6z" fill="#f1b52b"/></symbol>
@@ -7144,7 +7146,10 @@ window.CMR = (() => {
 const LIST = new Set(window.CMRICH || []), raw = {}, shines = [], asked = new Set(), files = new Set(), ready = {}, wait = []; const GAIT = { h: 0, roll: 0, lean: 0 }; let THREE = null, env = null, shine = 0.5;
 const un64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 const inflate = async s => new Uint8Array(await new Response(new Blob([un64(s)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-const picture = (s, srgb) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new THREE.CanvasTexture(i); t.flipY = true; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; ok(t); }; i.onerror = no; i.src = 'data:image/webp;base64,' + s; });
+// a picture is unpacked away from the main thread, then handed to the card one at a time, a picture a frame: no jolt when a new model arrives. While the waiting screen is up (rush), as fast as possible
+const dress = (t, srgb) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }, slow = (s, srgb) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new THREE.CanvasTexture(i); t.flipY = true; ok(dress(t, srgb)); }; i.onerror = no; i.src = 'data:image/webp;base64,' + s; });
+const picture = async (s, srgb) => { let b = null; try { b = await createImageBitmap(new Blob([un64(s)], { type: 'image/webp' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { return slow(s, srgb); } const t = new THREE.CanvasTexture(b); t.flipY = false; return dress(t, srgb); };
+let card = null, rush = true, line = Promise.resolve(); const lost = new Set(), frame = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); }), hand = t => line = line.then(async () => { if (card) card.initTexture(t); if (!rush) await frame(); });
 function mesh(L, b) {
   const n = L.v, g = new THREE.BufferGeometry(); let o = 0; const planes = (T, k, c, pad) => { const src = new T(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + c * k * T.BYTES_PER_ELEMENT)), out = new T(c * (pad || k)); o += c * k * T.BYTES_PER_ELEMENT; for (let j = 0; j < k; j++) for (let i = 0; i < c; i++) out[i * (pad || k) + j] = src[j * c + i]; return out; };
   const p = planes(Int16Array, 3, n), q = new Float32Array(n * 3); for (let i = 0; i < q.length; i++) q[i] = p[i] / 32767 * L.r; g.setAttribute('position', new THREE.BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.BufferAttribute(planes(Int16Array, 3, n, 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(planes(Uint16Array, 2, n), 2, true)); const w = new Float32Array(planes(Uint8Array, 2, n)); for (let i = 1; i < w.length; i += 2) w[i] /= 255; g.setAttribute('follow', new THREE.BufferAttribute(w, 2)); g.setIndex(new THREE.BufferAttribute(planes(Uint16Array, 3, L.t), 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
@@ -7234,16 +7239,18 @@ function ride(R) {
   let a = Array.from({ length: TICKS }, (_, j) => Math.max(-R.low[j], R.hop * (0.5 - 0.5 * Math.cos((j / TICKS - R.on / 2) * 4 * Math.PI)))); const at = (q, j) => q[(j + TICKS) % TICKS];
   for (const r of [3, 2]) { const top = a.map((_, j) => { let m = -1e9; for (let k = -r; k <= r; k++) m = Math.max(m, at(a, j + k)); return m; }); a = top.map((_, j) => { let m = 0; for (let k = -r; k <= r; k++) m += at(top, j + k); return m / (2 * r + 1); }); } return a;
 }
-async function build(id) { const D = raw[id]; D.id = id; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, roll: MOVES[id] && MOVES[id].wheels ? 2 * Math.PI * MOVES[id].wheels[0][2] : 0, lods: D.lods.map((l, i) => rig(mesh(l, b[i]), id)), mat, shade }; if (ready[id].on) { ready[id].low = soles(ready[id], D.limbs); ready[id].up = ride(ready[id]); } delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { console.error('model ' + id, e); } }
+async function build(id) { const D = raw[id]; D.id = id; try { const t = await Promise.all(D.maps.map((m, i) => picture(m, i === 0))), b = await Promise.all(D.lods.map(l => inflate(l.z))); for (const q of t) await hand(q); if (!rush) await frame(); const [mat, dusk, shade] = matter(D, t); shines.push(mat); ready[id] = { dusk, id, h: D.h, stride: D.stride, on: (D.limbs[0] || [])[5] || 0, lean: D.lean || 0, hop: D.hop || 0, roll: MOVES[id] && MOVES[id].wheels ? 2 * Math.PI * MOVES[id].wheels[0][2] : 0, lods: D.lods.map((l, i) => rig(mesh(l, b[i]), id)), mat, shade }; if (ready[id].on) { ready[id].low = soles(ready[id], D.limbs); ready[id].up = ride(ready[id]); } delete raw[id]; for (const f of wait) f(id, ready[id]); } catch (e) { lost.add(id); console.error('model ' + id, e); } }
 return {
-  start(T, gl) { THREE = T; room(gl); for (const id in raw) if (asked.has(id)) build(id); },
+  start(T, gl) { THREE = T; card = gl; room(gl); for (const id in raw) if (asked.has(id)) build(id); },
   add(id, D) { if (ready[id]) return; raw[id] = D; if (THREE && asked.has(id)) build(id); },      // a file may bring several models (the web page packs them): only those asked for are made
+  // how many models were asked for, how many have come (or never will). calm(): the waiting screen is over, no more rush
+  tally() { let n = 0; for (const id of asked) if (ready[id] || lost.has(id)) n++; return [n, asked.size]; }, calm() { rush = false; },
   has: id => LIST.has(id), get: id => ready[id] || null, when: f => wait.push(f),
   // the low quality draws every sculpture of a scene one step lighter; the others, as they were meant
   thin(scene, low) { scene.traverse(o => { if (o.fine && o.lod != null && !!o.thinned !== low) { o.thinned = low; o.fine(low ? Math.min(2, o.lod + 1) : o.lod); } }); },
   light(v) { shine = v; for (const m of shines) m.envMapIntensity = v; },      // how much of the sky shines on them: less by night. `dusk` is the matter for the home screen
   // asks for a model; comes back at once, and when() is told later
-  ask(id) { if (!LIST.has(id) || asked.has(id)) return; asked.add(id); if (raw[id]) { if (THREE) build(id); return; } const P = window.CMPACK, f = P ? 'p-' + P[id] : 'm-' + id; if (files.has(f)) return; files.add(f); const s = document.createElement('script'); s.src = (window.CMRICHAT || '') + f + '.js'; s.onerror = () => { s.remove(); files.delete(f); setTimeout(() => asked.delete(id), 20000); }; document.head.append(s); },
+  ask(id) { if (!LIST.has(id) || asked.has(id)) return; asked.add(id); if (raw[id]) { if (THREE) build(id); return; } const P = window.CMPACK, f = P ? 'p-' + P[id] : 'm-' + id; if (files.has(f)) return; files.add(f); const s = document.createElement('script'); s.src = (window.CMRICHAT || '') + f + '.js'; s.onerror = () => { lost.add(id); s.remove(); files.delete(f); setTimeout(() => asked.delete(id), 20000); }; document.head.append(s); },
   // what the whole body does at this point of the stride: lowest when a foot carries it, up between two steps, leaning forward, swaying from one leg to the other
   gait(R, u, k) { const a = (u - R.on / 2) * Math.PI * 2; GAIT.h = k * R.hop * (0.5 - 0.5 * Math.cos(a * 2)); if (R.up) { const t = (u - Math.floor(u)) * TICKS, i = t | 0, f = t - i; GAIT.h = R.up[i % TICKS] * (1 - f) + R.up[(i + 1) % TICKS] * f; } GAIT.roll = k * ROLL * Math.cos(a); GAIT.lean = k * R.lean; return GAIT; },
   // n copies drawn together. walk(i, stride from 0 to 1, how much it moves)
@@ -8220,7 +8227,8 @@ function portrait(kind, id, canvas, col, turn) {
 }
 cv.addEventListener('webglcontextlost', e => e.preventDefault());
 stage(); quality();
-return { d3: true, look: LOOK, title: on => { title = on; }, trail: f => { if (f && !trail3) trail3 = window.CMTRAIL(THREE, gl, M, lit, bright); trail = f; return trail3; }, quality, cam, resize, theme, draw, mark: note, addFx, ping, toWorld, toScreen, miniToWorld, plotAt, pickAt, goTo, focus, island, home, overview, whole: overview, panBy, zoomAt, portrait, pal: () => PAL, size: () => [cw, ch], dpr: () => DPR, info: () => gl.info.render };
+return { d3: true, warm(at) { if (!trail3) trail3 = window.CMTRAIL(THREE, gl, M, lit, bright); trail3.done = at; trail3.go(at, true); trail3.draw(0.016, cw, ch, true, G.opt.quality); },      // the road of the campaign, made ready behind the waiting screen
+  look: LOOK, title: on => { title = on; }, trail: f => { if (f && !trail3) trail3 = window.CMTRAIL(THREE, gl, M, lit, bright); trail = f; return trail3; }, quality, cam, resize, theme, draw, mark: note, addFx, ping, toWorld, toScreen, miniToWorld, plotAt, pickAt, goTo, focus, island, home, overview, whole: overview, panBy, zoomAt, portrait, pal: () => PAL, size: () => [cw, ch], dpr: () => DPR, info: () => gl.info.render };
 };
 </script>
 <script>
@@ -9073,7 +9081,7 @@ function openBook() {
   if (!$('dBook').open) $('dBook').showModal(); if (first) showFoe(...first);
 }
 // the first time, and only then: who is playing?
-function askName() { if (meta.name || !inMenu || net.ro || $('dName').open || document.querySelector('dialog[open]')) return; $('dName').showModal(); $('iName').focus(); }
+function askName() { if (waiting || meta.name || !inMenu || net.ro || $('dName').open || document.querySelector('dialog[open]')) return; $('dName').showModal(); $('iName').focus(); }
 $('dName').addEventListener('cancel', e => e.preventDefault()); $('dName').addEventListener('close', () => { if (!meta.name) setTimeout(askName, 50); });
 $('iName').oninput = () => { $('nOk').disabled = !$('iName').value.trim(); };
 $('fName').onsubmit = e => { e.preventDefault(); const v = $('iName').value.trim(); if (!v) return; txn(m => { m.name = C.cleanName(v); }); $('dName').close(); $('mNew').focus(); };
@@ -9641,10 +9649,18 @@ function paintAdmin() {
 }
 addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); setAdmin(!admin); } });
 
+// ---------- the waiting screen: it stays until the models of the home screen are on the card (and, in the installed game, the road of the campaign too), then until the pictures follow one another smoothly
+let waiting = true;
+async function await_() {
+  const box = $('boot'), t0 = performance.now(), age = () => performance.now() - t0, next = () => new Promise(r => { const t = setTimeout(r, 200); requestAnimationFrame(() => { clearTimeout(t); r(); }); }), bar = k => { box.querySelector('i').style.transform = 'scaleX(' + Math.max(0.04, k).toFixed(3) + ')'; }, R = window.CMR;
+  const come = async (from, to) => { let best = from; for (let still = 0; still < 3 && age() < 25000;) { const [n, all] = R.tally(); still = n >= all ? still + 1 : 0; best = Math.max(best, from + (to - from) * (all ? n / all : 1)); bar(best); await next(); } };
+  if (V.d3 && R) { try { await come(0, DESK ? 0.6 : 0.95); if (DESK) { const at = Math.min(C.LEVELS.length - 1, meta.camp[0]); V.warm(at); await come(0.6, 0.95); V.warm(at); await next(); } for (let ok = 0, t = performance.now(), end = t + 1500; ok < 4 && t < end;) { await next(); const u = performance.now(); ok = u - t < 40 ? ok + 1 : 0; t = u; } } catch (e) { console.error('waiting screen', e); } R.calm(); }
+  bar(1); waiting = false; box.classList.add('gone'); setTimeout(() => box.remove(), 700); askName();
+}
 function boot(saved) {
   loadRun(admin ? null : saved && saved.run);
   C.useLevel(S.camp, S.hard, S.sand); syncSeats(0); autoStart();
-  buildPalette(); buildTree(); buildCrew(); buildOpt(); useOpt(); hud(); paintSave(); openMenu(); setTimeout(askName, DESK ? 60 : 2000);
+  buildPalette(); buildTree(); buildCrew(); buildOpt(); useOpt(); hud(); paintSave(); openMenu(); await_(); setTimeout(askName, 2000);
   try {
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},33)'], { type: 'text/javascript' })));
     w.onmessage = tick;                                     // a worker keeps time even when the tab is in the background
