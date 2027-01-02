@@ -1,8 +1,8 @@
 {
- "build": 45,
+ "build": 46,
  "shell": 1,
  "files": {
-  "index.html": "3beb80b93fd1b2243ea04082a02cce2d718101b0af8e60577351c421ed19c3cb",
+  "index.html": "bf3e16637820ecadaa3a9850c7150be5e66f99e980c44c6e45a05e8e5416bffd",
   "room.js": "71e86d020af0025acf70ac2e5b0d1703441c191a00a7896bed389b4d2416f627",
   "peerjs.min.js": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168",
   "a-accueil.js": "4a6f711571679833192a7f10164a52f9eb06f402ad8a191e28d4209a7c6e8aa3",

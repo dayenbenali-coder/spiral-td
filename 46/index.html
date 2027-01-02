@@ -123,6 +123,8 @@ canvas.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 @media(max-height:500px) and (orientation:landscape){#adm{top:8px;bottom:auto;left:auto;right:118px;transform:none;gap:4px;padding:3px 7px;font-size:12px}#adm button{padding:3px 7px;font-size:12px}#adm i{min-width:66px}#adm span{min-width:44px}#adm.run{top:54px;right:270px}}
 #fps{position:absolute;left:10px;top:8px;margin:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:2px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
 body.menu .hud,body.menu .console,body.menu #crew,body.menu #over,body.menu .pill{display:none}
+#vol{position:fixed;z-index:40;display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,#1a1c33,#16131c);border:1.5px solid #8a6330;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.45);color:#f3ead4}#vol[hidden]{display:none}#vol b{width:26px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+#volR{-webkit-appearance:none;appearance:none;width:150px;height:22px;margin:0;background:none;cursor:pointer}#volR::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#e3a92f var(--v,50%),#3a3040 var(--v,50%))}#volR::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:#f3ead4;border:2px solid #8a6330}#volR::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#e3a92f var(--v,50%),#3a3040 var(--v,50%))}#volR::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#f3ead4;border:2px solid #8a6330}
 #menu{position:fixed;inset:0;z-index:10;display:flex;align-items:center;padding:4vh max(24px,7vw);overflow-y:auto;color:#f3ead4;background:radial-gradient(520px 75% at 50% 50%,rgba(8,10,20,.62),rgba(8,10,20,.34) 55%,rgba(8,10,20,0))}
 #menu.plain{background:radial-gradient(70% 50% at 50% 104%,#e0702f,rgba(150,60,50,.55) 45%,transparent 75%),linear-gradient(#080d1a,#1d2140 55%,#5a3348)}
 .mbox{width:min(360px,100%);display:grid;gap:22px;margin:auto;text-align:center}
@@ -286,6 +288,7 @@ dialog .opts{grid-template-columns:minmax(0,1fr)}.opts .o small{display:block;co
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.6 7.1L12 17.8l-6.4 3.6 1.6-7.1L1.8 9.4 9 8.6z" fill="#f1b52b"/></symbol>
 </svg>
 
+<div id="vol" hidden><input id="volR" type="range" min="0" max="100" aria-label="Volume du jeu"><b id="volN"></b></div>
 <section id="menu" aria-label="Menu principal" hidden>
   <button id="mSnd" class="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <div class="mbox" id="mMain">
@@ -7541,14 +7544,12 @@ function march(e, t, n) {
   else { const w = Math.sin(d * 0.3); e.top.position.y = Math.abs(w) * 1.7; e.top.rotation.x = 0.07 * w; }
 }
 // ---------- struck by the player: the small ones burst at once, the big ones take some blows first. Who has burst comes back later, through the fire, at his turn
-const LIFE = { seigneur: 7, troll: 3, ogre: 3, belier: 2 }, SLOTS = 3, bits = [], puffs = []; for (const e of horde) { e.hp = e.full = LIFE[e.id] || 1; e.hurt = e.kick = e.shown = 0; }
+const LIFE = { seigneur: 7, troll: 3, ogre: 3, belier: 2 }, SLOTS = 3, bits = [], puffs = []; for (const e of horde) { e.hp = e.full = LIFE[e.id] || 1; e.hurt = e.kick = 0; }
 const NP = 160, pg = new THREE.BufferGeometry(), pp = new Float32Array(NP * 3), pk = new Float32Array(NP * 3), pc = new Float32Array(NP * 3); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('k', new THREE.BufferAttribute(pk, 3)); pg.setAttribute('col', new THREE.BufferAttribute(pc, 3)); pg.setDrawRange(0, 0);
 const tall = { value: 800 }, dust = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: { tall }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   vertexShader: 'attribute vec3 k, col; uniform float tall; varying vec3 vK, vC; void main() { vK = k; vC = col; vec4 p = modelViewMatrix * vec4( position, 1. ); gl_Position = projectionMatrix * p; gl_PointSize = k.x * projectionMatrix[ 1 ][ 1 ] * tall / -p.z; }',      // k: size, strength, a number of its own
   fragmentShader: 'varying vec3 vK, vC;' + BLAZE.NOISE + ' void main() { vec2 p = gl_PointCoord * 2. - 1.; float r = length( p ), n = fbm( p * 1.7 + vK.z * 37. ), a = smoothstep( 1., 0.15, r + ( n - 0.5 ) * 1.1 ) * vK.y; if ( a < 0.004 ) discard; gl_FragColor = vec4( vC * ( 0.65 + 0.7 * n ) * a, a );\n#include <colorspace_fragment>\n }' })); dust.frustumCulled = false; dust.renderOrder = 3; scene.add(dust);
 const boom = new THREE.PointLight('#ffd9a8', 0, 420, 0.9); scene.add(boom); let bang = 0;
-// a small board of life over the big ones, once they are hurt
-const bar = new THREE.Group(), slat = (w, h, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, depthTest: false, depthWrite: false, transparent: true, fog: false })); m.renderOrder = 10 + k; bar.add(m); return m; }; slat(1.06, 0.15, '#b08a3e', 0); slat(1.03, 0.11, '#140d12', 1); const blood = slat(1, 0.08, '#d8321f', 2); bar.visible = false; scene.add(bar); let hurtOne = null;
 const puff = (x, y, z, vx, vy, vz, size, grow, life, col, al) => { if (puffs.length >= NP) puffs.shift(); puffs.push({ x, y, z, vx, vy, vz, size, grow, life, t: 0, col: new THREE.Color(col), al, k: Math.random() }); };
 const B4 = new THREE.Matrix4(), N4 = new THREE.Matrix4(), BQ = new THREE.Quaternion(), QT = new THREE.Quaternion(), BV = new THREE.Vector3(), AX = new THREE.Vector3(), ONE3 = new THREE.Vector3(), used = {}, any = () => Math.random() * 2 - 1;
 function tear(e, few) {      // few: only some splinters
@@ -7560,7 +7561,7 @@ function tear(e, few) {      // few: only some splinters
     bits.push({ id: e.id, n, b, base, p, from: p.clone(), v, ax: new THREE.Vector3(any(), any(), any()).normalize(), w: (4 + 7 * Math.random()) * (Math.random() < 0.5 ? -1 : 1), a: 0, t: 0, r: b.r * e.s * (few ? 0.4 : 1), k: few ? 0.4 : 1, life: few ? 1.3 : 2.6 + 1.2 * Math.random(), heat: !few }); });
 }
 function burst(e) {
-  const x = e.o.position.x, y = e.o.position.y, z = e.o.position.z, H = e.R.h * e.s, f = Math.sqrt(H / 30); tear(e, false); e.dead = true; if (hurtOne === e) hurtOne = null; bang = 1; boom.position.set(x, y + H * 0.6, z + 12); boom.distance = 200 + 4 * H;
+  const x = e.o.position.x, y = e.o.position.y, z = e.o.position.z, H = e.R.h * e.s, f = Math.sqrt(H / 30); tear(e, false); e.dead = true; bang = 1; boom.position.set(x, y + H * 0.6, z + 12); boom.distance = 200 + 4 * H;
   puff(x, y + H * 0.5, z + 4, 0, 0, 0, H * 1.1, H * 4, 0.16, '#fff0d0', 0.95); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, k = (34 + 40 * Math.random()) * f; puff(x, y + H * 0.15, z, Math.cos(a) * k, 5 + 12 * Math.random(), Math.sin(a) * k, H * 0.34, H * 0.55, 0.9 + 0.7 * Math.random(), i % 2 ? '#6d5853' : '#8a726a', 0.8); }
   for (let i = 0; i < 12; i++) puff(x + any() * H * 0.2, y + H * (0.3 + 0.4 * Math.random()), z + any() * H * 0.2, any() * 26 * f, (14 + 26 * Math.random()) * f, any() * 26 * f, H * 0.42, H * 0.7, 1 + 0.9 * Math.random(), i % 3 ? '#5e4d50' : '#a08478', 0.85);
 }
@@ -7571,15 +7572,14 @@ function under(px, py, w, h) {      // who stands at this point of the screen, t
 }
 function strike(px, py, w, h) {
   const e = under(px, py, w, h); if (!e) return null; e.hp--; if (e.hp <= 0) { burst(e); return { id: e.id, dead: true, big: e.full > 1, x: px / w * 2 - 1 }; }
-  e.hurt = 1; e.kick += e.lord ? 5 : 7; e.shown = 4; hurtOne = e; tear(e, true); const o = e.o.position, H = e.R.h * e.s; for (let i = 0; i < 6; i++) puff(o.x + any() * H * 0.2, o.y + H * (0.45 + 0.3 * Math.random()), o.z + H * 0.25, any() * 22, 6 + 16 * Math.random(), 8 + 12 * Math.random(), H * 0.14, H * 0.4, 0.5 + 0.3 * Math.random(), '#8a746c', 0.5); return { id: e.id, dead: false, big: true, x: px / w * 2 - 1 };
+  e.hurt = 1; e.kick += e.lord ? 5 : 7; tear(e, true); const o = e.o.position, H = e.R.h * e.s; for (let i = 0; i < 6; i++) puff(o.x + any() * H * 0.2, o.y + H * (0.45 + 0.3 * Math.random()), o.z + H * 0.25, any() * 22, 6 + 16 * Math.random(), 8 + 12 * Math.random(), H * 0.14, H * 0.4, 0.5 + 0.3 * Math.random(), '#8a746c', 0.5); return { id: e.id, dead: false, big: true, x: px / w * 2 - 1 };
 }
 function fly(dt) {
   for (let i = bits.length - 1; i >= 0; i--) { const q = bits[i]; q.t += dt; q.v.y -= 250 * dt; q.p.addScaledVector(q.v, dt); q.a += q.w * dt; const g = land(q.p.x, q.p.z) + q.r * 0.55; if (q.p.y < g) { q.p.y = g; if (q.v.y < 0) q.v.y *= -0.34; q.v.x *= 0.62; q.v.z *= 0.62; q.w *= 0.5; if (Math.abs(q.v.y) < 14) { q.v.y = 0; if (Math.hypot(q.v.x, q.v.z) < 4) q.w = 0; } }
     const k = q.k * ease(q.life, q.life - 0.5, q.t); N4.makeTranslation(-q.from.x, -q.from.y, -q.from.z).multiply(q.base); B4.compose(q.p, BQ.setFromAxisAngle(q.ax, q.a), ONE3.setScalar(Math.max(0, k))); B4.multiply(N4); q.b.m.setMatrixAt(q.n, B4); q.b.m.instanceMatrix.needsUpdate = true; if (q.heat) { q.b.m.own(q.n, null, Math.max(0, 0.7 - q.t * 5)); q.b.m.ownArr.needsUpdate = true; if (q.t > 0.2) q.heat = false; } if (q.t > q.life) { bits.splice(i, 1); if (!bits.some(o => o.b === q.b)) q.b.m.visible = false; } }
   for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i], s = Math.exp(-dt * 2.6); q.t += dt; if (q.t >= q.life) { puffs.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vx *= s; q.vz *= s; q.vy *= s; }
   puffs.forEach((q, i) => { const t = q.t / q.life; pp[i * 3] = q.x; pp[i * 3 + 1] = q.y; pp[i * 3 + 2] = q.z; pk[i * 3] = q.size + q.grow * (1 - (1 - t) * (1 - t)); pk[i * 3 + 1] = q.al * (1 - t) * Math.min(1, t * 12 + 0.4); pk[i * 3 + 2] = q.k; pc[i * 3] = q.col.r; pc[i * 3 + 1] = q.col.g; pc[i * 3 + 2] = q.col.b; }); pg.setDrawRange(0, puffs.length); dust.visible = puffs.length > 0; for (const k in pg.attributes) pg.attributes[k].needsUpdate = true;
-  bang *= Math.exp(-dt * 9); boom.intensity = bang > 0.01 ? 26 * bang : 0; for (const e of horde) { e.hurt *= Math.exp(-dt * 8); e.kick *= Math.exp(-dt * 0.9); if (e.shown > 0) e.shown -= dt; }
-  const e = hurtOne; bar.visible = !!(e && e.shown > 0 && !e.dead); if (bar.visible) { const H = e.R.h * e.s, k = Math.max(0.001, e.hp / e.full); bar.position.set(e.o.position.x, e.o.position.y + H * 1.13, e.o.position.z); bar.quaternion.copy(eye.quaternion); bar.scale.setScalar(Math.max(46, H * 0.62)); blood.scale.x = k; blood.position.x = (k - 1) / 2; }
+  bang *= Math.exp(-dt * 9); boom.intensity = bang > 0.01 ? 26 * bang : 0; for (const e of horde) { e.hurt *= Math.exp(-dt * 8); e.kick *= Math.exp(-dt * 0.9); }
 }
 let T = 0, was = '', turn = 0, lens = null, flare = 0; const V2 = new THREE.Vector2();
 let cw = 1, ch = 1, warmed = false;
@@ -8722,7 +8722,7 @@ const box = k => ({ get(key) { try { return window[k].getItem(key); } catch (e) 
 const local = box('localStorage'), sess = box('sessionStorage');
 const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- options, kept on this device
-const small = Math.min(screen.width, screen.height) < 600, OPT0 = { quality: small ? 'low' : 'high', res: 100, cap: small ? 30 : 0, fps: false, text: 100, theme: 'auto', shake: true, master: 80, sfx: 75, music: 65, air: 60, mute: true, sound: true, auto: true, edge: true, pan: 100, wheel: 100 };
+const small = Math.min(screen.width, screen.height) < 600, OPT0 = { quality: small ? 'low' : 'high', res: 100, cap: small ? 30 : 0, fps: false, text: 100, theme: 'auto', shake: true, master: 30, sfx: 75, music: 65, air: 60, mute: true, sound: true, auto: true, edge: true, pan: 100, wheel: 100 };
 const opt = Object.assign({}, OPT0); try { const o = JSON.parse(local.get('colimacon.opt.v1') || '{}'); for (const k in OPT0) if (typeof o[k] === typeof OPT0[k]) opt[k] = o[k]; if (o.air == null) { if (o.music === 40) opt.music = OPT0.music; if (o.sfx === 80) opt.sfx = OPT0.sfx; } if (!['low', 'mid', 'high'].includes(opt.quality)) opt.quality = OPT0.quality; opt.res = Math.max(50, Math.min(200, opt.res)) || 100; if (small && !o.cool) opt.cap = 30; } catch (e) {} opt.cool = 1;      // a phone: thirty even pictures a second, and it stays cool; the options can ask for sixty
 const cache = {};
 const T = (id, s) => { if (cache[id] !== s) { cache[id] = s; $(id).textContent = s; } };
@@ -9511,7 +9511,19 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 // ---------- sound: starts with the first click, as browsers ask
 let snd = null, ac = null;
 const loud = () => opt.sound ? opt : { ...opt, master: 0 };
-for (const b of [$('bSnd'), $('mSnd')]) b.onclick = () => { setOpt('sound', !opt.sound); b.blur(); };
+// the speaker: a click cuts the sound or brings it back; the mouse over it shows the volume beside it, the wheel turns it
+{ const box = $('vol'), bar = $('volR'); let gone = 0, by = null;
+  const open = b => { clearTimeout(gone); by = b; const r = b.getBoundingClientRect(); paintSnd(); box.hidden = false; box.style.left = Math.max(8, r.left - box.offsetWidth - 4) + 'px'; box.style.top = Math.max(4, r.top + r.height / 2 - box.offsetHeight / 2) + 'px'; }, shut = ms => { clearTimeout(gone); gone = setTimeout(() => { box.hidden = true; }, ms); };
+  const turn = v => { opt.master = Math.max(0, Math.min(100, Math.round(v))); opt.sound = opt.master > 0 || opt.sound; if (snd) snd.set(loud()); paintSnd(); }, keep = () => setOpt('master', opt.master); let later = 0;
+  for (const b of [$('bSnd'), $('mSnd')]) { b.onclick = e => { if (opt.sound && !opt.master) opt.master = OPT0.master; else opt.sound = !opt.sound; setOpt('sound', opt.sound); b.blur(); if (e.pointerType === 'touch') { open(b); shut(3500); } };
+    b.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') open(b); }); b.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') shut(350); }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) open(b); }); b.addEventListener('blur', () => { if (!b.matches(':hover')) shut(350); }); }
+  box.addEventListener('pointerenter', () => clearTimeout(gone)); box.addEventListener('pointerleave', e => { if (!e.buttons) shut(350); }); addEventListener('pointerup', () => { if (!box.hidden && !box.matches(':hover') && !(by && by.matches(':hover'))) shut(1200); });
+  bar.oninput = () => { clearTimeout(gone); turn(+bar.value); }; bar.onchange = () => { keep(); bar.blur(); };
+  for (const o of [box, $('bSnd'), $('mSnd')]) o.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); turn(opt.master + (e.deltaY < 0 ? 5 : -5)); clearTimeout(later); later = setTimeout(keep, 300); }, { passive: false }); }
+function paintSnd() {
+  const on = opt.sound && opt.master > 0; for (const b of [$('bSnd'), $('mSnd')]) { b.setAttribute('aria-pressed', String(!on)); b.setAttribute('aria-label', on ? 'Couper le son' : 'Remettre le son'); }
+  const v = on ? opt.master : 0; $('volR').value = v; $('volR').style.setProperty('--v', v + '%'); $('volN').textContent = v;
+}
 function wake() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); snd = window.CMS(ac); snd.set(loud()); } catch (e) { ac = snd = null; return; } } if (ac.state === 'suspended' && !(document.hidden && opt.mute)) ac.resume().catch(() => {}); }
 addEventListener('pointerdown', wake); addEventListener('keydown', wake);
 document.addEventListener('click', e => { const b = snd && e.target.closest && e.target.closest('button'); if (b) snd.play(b.classList.contains('tw') ? 'pick' : 'click', 1); });
@@ -9722,7 +9734,7 @@ function paintOpt() { if (ctl.adm) ctl.adm.paint(); for (const k in opt) { const
 function setOpt(k, v) { opt[k] = v; local.set('colimacon.opt.v1', JSON.stringify(opt)); useOpt(); }
 const theme0 = document.documentElement.dataset.theme;
 function useOpt() {
-  if (V.quality) V.quality(); resize(); if (snd) snd.set(loud()); document.documentElement.style.setProperty('--text', opt.text / 100); show('fps', opt.fps); for (const b of [$('bSnd'), $('mSnd')]) { b.setAttribute('aria-pressed', String(!opt.sound)); b.title = opt.sound ? 'Couper le son' : 'Remettre le son'; b.setAttribute('aria-label', b.title); }
+  if (V.quality) V.quality(); resize(); if (snd) snd.set(loud()); document.documentElement.style.setProperty('--text', opt.text / 100); show('fps', opt.fps); paintSnd();
   const r = document.documentElement; if (opt.theme !== 'auto') r.dataset.theme = opt.theme; else if (r.dataset.forced) { if (theme0) r.dataset.theme = theme0; else delete r.dataset.theme; } if (opt.theme !== 'auto') r.dataset.forced = '1'; else delete r.dataset.forced; theme();
 }
 function saveRun() { if (net.role !== 'host') return; local.set(RUN, going() && !S.sand ? JSON.stringify({ t: Date.now(), pid: me.pid, s: C.encode(S, true) }) : ''); }
